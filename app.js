@@ -808,7 +808,7 @@ function renderAccountForm() {
 
       <div>
         <label for="accFormFullName" class="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">Magaca Akoonka</label>
-        <input id="accFormFullName" type="text" required value="${displayName.replace(/"/g, '&quot;')}"
+        <input id="accFormFullName" type="text" required value="${displayName.replace(/"/g, '"')}"
           class="w-full text-xs font-bold text-slate-800 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-[#0D213F]" />
       </div>
 
@@ -1056,7 +1056,7 @@ function handleGlobalSearch(q) {
 }
 
 // ==========================================
-// 3. INTERACTIVE ACTIONS (COURSES, STUDENTS, TEACHERS WITH CV/CERTS/SALARY)
+// 3. INTERACTIVE ACTIONS (COURSES, STUDENTS, TEACHERS)
 // ==========================================
 function ensureCourseModalExists() {
   if (document.getElementById('courseModal')) return;
@@ -1223,9 +1223,6 @@ function openEditCourseModal(courseId) {
   el.classList.add('flex');
 }
 
-// ==========================================
-// 3B. TEACHER MODAL, CV & CERTIFICATES UPLOAD + DOWNLOAD
-// ==========================================
 function updateTeacherUploadPreviews() {
   const cvStatusEl = document.getElementById('tcCvStatus');
   if (cvStatusEl) {
@@ -1445,17 +1442,13 @@ function deleteTeacher(teacherId) {
 }
 
 function openModal(id) {
-  if (id === 'courseModal') {
-    if (!editingCourseId) {
-      openAddCourseModal();
-      return;
-    }
+  if (id === 'courseModal' && !editingCourseId) {
+    openAddCourseModal();
+    return;
   }
-  if (id === 'teacherModal') {
-    if (!editingTeacherId) {
-      openAddTeacherModal();
-      return;
-    }
+  if (id === 'teacherModal' && !editingTeacherId) {
+    openAddTeacherModal();
+    return;
   }
 
   const modalRules = {
@@ -1835,8 +1828,8 @@ function addNewTransaction(e) {
   renderAll();
 }
 
-function setCalendarView(view) {
-  state.calendarView = view;
+function selectCalendarDay(day) {
+  state.selectedCalDay = day;
   saveState();
   renderMain();
 }
@@ -1854,12 +1847,6 @@ function changeCalendarMonth(delta) {
   renderMain();
 }
 
-function selectCalendarDay(day) {
-  state.selectedCalDay = day;
-  saveState();
-  renderMain();
-}
-
 // ==========================================
 // 4. VIEW RENDERERS
 // ==========================================
@@ -1870,6 +1857,7 @@ function renderAll() {
   renderMain();
   hideRoleSwitcherInDashboard();
   replaceQBadgeWithLogo(document);
+  applyUnifiedViewportLayout();
 }
 
 function renderMain() {
@@ -1913,6 +1901,7 @@ function renderMain() {
   }
   hideRoleSwitcherInDashboard();
   replaceQBadgeWithLogo(main);
+  applyUnifiedViewportLayout();
 }
 
 function getFilteredStudents() {
@@ -1948,10 +1937,10 @@ function renderRoleBanner() {
 
   return `
     <div class="bg-white rounded-xl p-4 border border-slate-100 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-3 min-w-0">
         <img src="${ACADEMY_LOGO_SRC}" onerror="handleLogoError(this)" alt="Quality Academy Logo" class="w-11 h-11 rounded-full object-cover border border-slate-200 shrink-0 bg-white" />
-        <div class="space-y-1">
-          <div class="flex items-center gap-2">
+        <div class="space-y-1 min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
             <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${meta.badgeClass}">${meta.title}</span>
             <span class="text-[11px] text-slate-400 font-medium">Quality Academy</span>
           </div>
@@ -1965,7 +1954,6 @@ function renderRoleBanner() {
   `;
 }
 
-// --- COURSES VIEW ---
 function renderCoursesView() {
   const isAdmin = hasPermission(['Admin']);
   const isTeacher = state.role === 'Teacher';
@@ -1991,7 +1979,7 @@ function renderCoursesView() {
           <h1 class="text-xl font-bold text-slate-800">Courses — Quality Academy</h1>
           <p class="text-xs text-slate-500">
             ${isAdmin
-              ? 'Basic Computer, English, iyo Preparation • Admin-ku wuxuu beddeli karaa sawirka, maalinta, jadwalka, iyo macallinka'
+              ? 'Basic Computer, English, iyo Preparation'
               : isTeacher
                 ? `Koorsooyinka uu macallin ahaan ugu qoran yahay: <strong>${currentTeacherLabel}</strong>`
                 : 'Basic Computer, English, iyo Preparation • Ardaydu way iska diiwaangelin karaan'
@@ -2011,7 +1999,7 @@ function renderCoursesView() {
             <span class="font-bold text-slate-800">Magaca Ardayga is-diiwaangelinaya:</span>
             <span class="text-slate-400">Geli magaca ardayga si aad ugu diiwaangeliso ama aad uga saarto koorsada</span>
           </div>
-          <input id="enrollStudentNameInput" type="text" value="${currentStudentLabel.replace(/"/g, '&quot;')}"
+          <input id="enrollStudentNameInput" type="text" value="${currentStudentLabel.replace(/"/g, '"')}"
             placeholder="Magaca ardayga..."
             class="w-full sm:w-64 text-xs font-bold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:border-[#0D213F]" />
         </div>
@@ -2019,12 +2007,7 @@ function renderCoursesView() {
 
       ${filteredCourses.length === 0
         ? `<div class="bg-white rounded-xl p-10 border border-slate-100 text-center space-y-2">
-            <p class="text-sm font-bold text-slate-700">
-              ${isTeacher
-                ? `Weli koorso lagumaugu qorin magaca (${currentTeacherLabel}).`
-                : 'Koorso lama helin.'
-              }
-            </p>
+            <p class="text-sm font-bold text-slate-700">Koorso lama helin.</p>
           </div>`
         : `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             ${filteredCourses.map(cr => {
@@ -2100,7 +2083,6 @@ function renderCoursesView() {
   `;
 }
 
-// --- DASHBOARD VIEW ---
 function renderDashboardView() {
   const canEditAttendance = hasPermission(['Admin', 'Teacher']);
   const canEditFinance = hasPermission(['Admin', 'Accountant']);
@@ -2181,43 +2163,43 @@ function renderDashboardView() {
       ${renderRoleBanner()}
 
       <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div onclick="switchTab('courses')" class="cursor-pointer bg-white rounded-xl p-5 border border-slate-100 shadow-xs hover:shadow-md transition flex items-center justify-between">
-          <div class="w-14 h-14 rounded-full bg-indigo-100/80 text-indigo-600 flex items-center justify-center shrink-0">
-            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        <div onclick="switchTab('courses')" class="cursor-pointer bg-white rounded-xl p-4 border border-slate-100 shadow-xs hover:shadow-md transition flex items-center justify-between gap-2 min-w-0">
+          <div class="w-11 h-11 rounded-full bg-indigo-100/80 text-indigo-600 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
           </div>
-          <div class="text-right">
-            <p class="text-xs font-medium text-slate-400">Courses</p>
-            <p class="text-2xl font-extrabold text-slate-800 mt-0.5">${visibleCourses.length}</p>
-          </div>
-        </div>
-
-        <div onclick="${hasPermission(['Admin', 'Teacher', 'Accountant']) ? "switchTab('students')" : "switchTab('courses')"}" class="cursor-pointer bg-white rounded-xl p-5 border border-slate-100 shadow-xs hover:shadow-md transition flex items-center justify-between">
-          <div class="w-14 h-14 rounded-full bg-emerald-100/80 text-emerald-600 flex items-center justify-center shrink-0">
-            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-          </div>
-          <div class="text-right">
-            <p class="text-xs font-medium text-slate-400">Ardayda (Students)</p>
-            <p class="text-2xl font-extrabold text-slate-800 mt-0.5">${totalStudents.toLocaleString()}</p>
+          <div class="text-right min-w-0">
+            <p class="text-[11px] font-medium text-slate-400 truncate">Courses</p>
+            <p class="text-xl font-extrabold text-slate-800 mt-0.5 truncate">${visibleCourses.length}</p>
           </div>
         </div>
 
-        <div onclick="${hasPermission(['Admin', 'Teacher']) ? "switchTab('teachers')" : "switchTab('courses')"}" class="cursor-pointer bg-white rounded-xl p-5 border border-slate-100 shadow-xs hover:shadow-md transition flex items-center justify-between">
-          <div class="w-14 h-14 rounded-full bg-amber-100/80 text-amber-500 flex items-center justify-center shrink-0">
-            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+        <div onclick="${hasPermission(['Admin', 'Teacher', 'Accountant']) ? "switchTab('students')" : "switchTab('courses')"}" class="cursor-pointer bg-white rounded-xl p-4 border border-slate-100 shadow-xs hover:shadow-md transition flex items-center justify-between gap-2 min-w-0">
+          <div class="w-11 h-11 rounded-full bg-emerald-100/80 text-emerald-600 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
           </div>
-          <div class="text-right">
-            <p class="text-xs font-medium text-slate-400">Macallimiinta</p>
-            <p class="text-2xl font-extrabold text-slate-800 mt-0.5">${state.teachers.length}</p>
+          <div class="text-right min-w-0">
+            <p class="text-[11px] font-medium text-slate-400 truncate">Ardayda</p>
+            <p class="text-xl font-extrabold text-slate-800 mt-0.5 truncate">${totalStudents.toLocaleString()}</p>
           </div>
         </div>
 
-        <div onclick="${canEditFinance ? "switchTab('finance')" : "switchTab('courses')"}" class="cursor-pointer bg-white rounded-xl p-5 border border-slate-100 shadow-xs hover:shadow-md transition flex items-center justify-between">
-          <div class="w-14 h-14 rounded-full bg-rose-100/80 text-rose-500 flex items-center justify-center shrink-0">
-            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <div onclick="${hasPermission(['Admin', 'Teacher']) ? "switchTab('teachers')" : "switchTab('courses')"}" class="cursor-pointer bg-white rounded-xl p-4 border border-slate-100 shadow-xs hover:shadow-md transition flex items-center justify-between gap-2 min-w-0">
+          <div class="w-11 h-11 rounded-full bg-amber-100/80 text-amber-500 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
           </div>
-          <div class="text-right">
-            <p class="text-xs font-medium text-slate-400">Dakhliga (Earnings)</p>
-            <p class="text-2xl font-extrabold text-slate-800 mt-0.5">$${totalIncome.toLocaleString()}</p>
+          <div class="text-right min-w-0">
+            <p class="text-[11px] font-medium text-slate-400 truncate">Macallimiinta</p>
+            <p class="text-xl font-extrabold text-slate-800 mt-0.5 truncate">${state.teachers.length}</p>
+          </div>
+        </div>
+
+        <div onclick="${canEditFinance ? "switchTab('finance')" : "switchTab('courses')"}" class="cursor-pointer bg-white rounded-xl p-4 border border-slate-100 shadow-xs hover:shadow-md transition flex items-center justify-between gap-2 min-w-0">
+          <div class="w-11 h-11 rounded-full bg-rose-100/80 text-rose-500 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+          <div class="text-right min-w-0">
+            <p class="text-[11px] font-medium text-slate-400 truncate">Dakhliga</p>
+            <p class="text-xl font-extrabold text-slate-800 mt-0.5 truncate">$${totalIncome.toLocaleString()}</p>
           </div>
         </div>
       </div>
@@ -2328,7 +2310,7 @@ function renderDashboardView() {
         <div class="xl:col-span-7 bg-white rounded-xl p-5 border border-slate-100 shadow-xs">
           <div class="flex items-center justify-between mb-4">
             <div>
-              <h2 class="text-base font-bold text-slate-800">Ardayda Diiwaangashan (My Students)</h2>
+              <h2 class="text-base font-bold text-slate-800">Ardayda Diiwaangashan</h2>
               <p class="text-[11px] text-slate-400">
                 ${canEditAttendance ? 'Guji xaadirinta si aad u beddesho' : 'Xaadirinta waa akhris kaliya'} •
                 ${canEditFinance ? 'Guji Fee si aad u beddesho' : 'Fee-ga waa akhris kaliya'}
@@ -2405,7 +2387,6 @@ function renderDashboardView() {
   `;
 }
 
-// --- STUDENTS VIEW ---
 function renderStudentsView() {
   const list = getFilteredStudents();
   const canAddOrDelete = hasPermission(['Admin']);
@@ -2499,7 +2480,6 @@ function renderStudentsView() {
   `;
 }
 
-// --- TEACHERS VIEW (PRIVACY ENFORCED: CV, CERTIFICATES & SALARY ONLY FOR ADMIN & OWNER) ---
 function renderTeachersView() {
   const isAdmin = hasPermission(['Admin']);
 
@@ -2530,7 +2510,6 @@ function renderTeachersView() {
       ${filteredTeachers.length === 0
         ? `<div class="bg-white rounded-xl p-10 border border-slate-100 text-center space-y-2">
             <p class="text-sm font-bold text-slate-700">Weli macallin lama diiwaangelin.</p>
-            ${isAdmin ? `<p class="text-xs text-slate-400">Guji "+ Ku Dar Macallin Cusub" si aad u geliso macallinka, maaddooyinkiisa, mushaarkiisa, CV-giisa, iyo shahaadooyinkiisa.</p>` : ''}
           </div>`
         : `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             ${filteredTeachers.map(t => {
@@ -2632,7 +2611,6 @@ function renderTeachersView() {
   `;
 }
 
-// --- CLASSES & ROUTINE VIEW ---
 function renderClassesView() {
   const canAddClass = hasPermission(['Admin']);
 
@@ -2681,7 +2659,6 @@ function renderClassesView() {
   `;
 }
 
-// --- ATTENDANCE VIEW ---
 function renderAttendanceView() {
   const presentCount = state.students.filter(s => s.attendance === 'Present').length;
   const lateCount = state.students.filter(s => s.attendance === 'Late').length;
@@ -2735,7 +2712,6 @@ function renderAttendanceView() {
   `;
 }
 
-// --- EXAMS & GRADES VIEW ---
 function renderExamsView() {
   return `
     <div class="fade-in space-y-5">
@@ -2785,7 +2761,6 @@ function renderExamsView() {
   `;
 }
 
-// --- FINANCE VIEW ---
 function renderFinanceView() {
   const incomeTotal = state.transactions.filter(t => t.type === 'Income').reduce((a, b) => a + Number(b.amount || 0), 0);
   const expenseTotal = state.transactions.filter(t => t.type === 'Expense').reduce((a, b) => a + Number(b.amount || 0), 0);
@@ -2858,7 +2833,6 @@ function renderFinanceView() {
   `;
 }
 
-// --- NOTICES VIEW ---
 function renderNoticesView() {
   const canCreateNotice = hasPermission(['Admin']);
 
@@ -2895,7 +2869,6 @@ function renderNoticesView() {
   `;
 }
 
-// --- SETTINGS VIEW ---
 function renderSettingsView() {
   return `
     <div class="fade-in max-w-2xl space-y-5">
@@ -2938,6 +2911,35 @@ function attendanceBadgeClass(status) {
   if (status === 'Present') return 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200';
   if (status === 'Late') return 'bg-amber-100 text-amber-700 hover:bg-amber-200';
   return 'bg-rose-100 text-rose-700 hover:bg-rose-200';
+}
+
+// ==========================================
+// 5. UNIFIED VIEWPORT LAYOUT HELPER
+// ==========================================
+function applyUnifiedViewportLayout() {
+  const appEl = document.getElementById('app');
+  if (appEl) {
+    appEl.classList.add('w-full', 'max-w-full', 'overflow-x-hidden');
+  }
+
+  const mainEl = document.getElementById('mainContent');
+  if (mainEl) {
+    mainEl.classList.add('w-full', 'max-w-full', 'overflow-x-hidden');
+  }
+
+  document.querySelectorAll('#mainContent .grid').forEach(grid => {
+    const cardsCount = grid.children.length;
+    if (cardsCount === 4 || cardsCount === 2) {
+      grid.classList.add('unified-grid-2');
+    }
+  });
+
+  document.querySelectorAll('#mainContent table').forEach(tbl => {
+    const parent = tbl.parentElement;
+    if (parent && !parent.classList.contains('unified-table-wrap')) {
+      parent.classList.add('unified-table-wrap');
+    }
+  });
 }
 
 // Boot Application

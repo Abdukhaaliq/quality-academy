@@ -1,7 +1,21 @@
+/* ==========================================
+   QUALITY ACADEMY — UNIFIED STYLESHEET
+   ========================================== */
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+  font-size: 14px;
+}
+
 body {
   font-family: 'Inter', sans-serif;
   background-color: #F4F6FA;
   color: #1E293B;
+}
+
+#app, #mainContent {
+  max-width: 100%;
+  overflow-x: hidden;
 }
 
 /* Custom Scrollbar */
@@ -96,6 +110,25 @@ body {
 .cal-day {
   transition: all 0.15s ease;
 }
+
 .cal-day:hover {
   transform: scale(1.06);
+}
+
+/* Grid isku mid ah oo aan qoraalka ku cidhiidhsamin mobile-ka */
+.unified-grid-2 {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 0.85rem !important;
+}
+
+.unified-grid-2 > * {
+  min-width: 0;
+}
+
+/* Table-yada si ay u leeyihiin horizontal scroll hufan */
+.unified-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }

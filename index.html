@@ -5,497 +5,384 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Quality Academy — School Management System</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
 </head>
-<body class="bg-[#F4F6FA] text-slate-800 antialiased">
+<body class="bg-slate-50 text-slate-800 antialiased">
 
-  <!-- ===================================================================== -->
-  <!-- LOGIN / SIGN UP AUTH SCREEN                                           -->
-  <!-- ===================================================================== -->
-  <div id="authScreen" class="min-h-screen bg-[#EEF2F7] flex items-center justify-center p-4 sm:p-6">
-    <div class="w-full max-w-5xl bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden grid grid-cols-1 lg:grid-cols-12 fade-in">
+  <!-- AUTH SCREEN (LOGIN & SIGN UP) WITH DECORATIVE ORBS -->
+  <div id="authScreen" class="login-backdrop relative min-h-screen flex items-center justify-center p-4 overflow-hidden">
+    <div class="orb orb-main"></div>
+    <div class="orb orb-left"></div>
+    <div class="orb orb-bottom"></div>
+    <div class="orb orb-right-accent"></div>
 
-      <!-- Left Brand Showcase Panel -->
-      <div class="lg:col-span-5 bg-gradient-to-br from-[#0752C4] via-[#0B63E5] to-[#1D4ED8] text-white p-7 sm:p-9 flex flex-col justify-between relative overflow-hidden">
-        <div class="space-y-5 relative z-10">
-          <div class="inline-flex items-center gap-2 bg-white/15 backdrop-blur-xs px-3.5 py-1.5 rounded-full text-[11px] font-bold tracking-wide">
-            <span class="w-2 h-2 rounded-full bg-emerald-300"></span>
-            Quality Academy • School Portal
+    <div class="relative z-10 w-full max-w-md bg-white/95 backdrop-blur-xs rounded-2xl shadow-2xl border border-white/40 p-6 space-y-5 fade-in">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+        <div class="flex items-center gap-3">
+          <img src="logo.jpeg" onerror="handleLogoError(this)" alt="Quality Academy Logo" class="w-12 h-12 rounded-full object-cover border border-slate-200 bg-white" />
+          <div>
+            <h1 id="authHeadline" class="text-base font-extrabold text-[#0D213F]">QUALITY ACADEMY</h1>
+            <p id="authTodayDate" class="text-[11px] font-semibold text-slate-400"></p>
           </div>
-
-          <div class="flex items-center gap-3.5">
-            <img src="logo.jpeg" onerror="handleLogoError(this)" alt="Quality Academy Logo"
-              class="w-16 h-16 rounded-2xl object-cover bg-white border-2 border-white/40 shadow-lg shrink-0" />
-            <div>
-              <h1 id="authHeadline" class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">QUALITY ACADEMY</h1>
-              <p class="text-xs text-blue-100 font-medium mt-0.5">Preparation & Science • Computer & English</p>
-            </div>
-          </div>
-
-          <p id="authDescription" class="text-xs sm:text-sm text-blue-50/95 leading-relaxed">
-            Quality Academy — Basic Computer, English, Preparation, fasallada, iyo maamulka dugsiga.
-          </p>
-
-          <div class="space-y-2.5 pt-1 text-xs">
-            <div class="flex items-center gap-2.5 bg-white/10 rounded-xl px-3.5 py-2.5">
-              <span class="text-amber-300 font-extrabold">✓</span>
-              <span>Koorsooyin: Basic Computer, English & Preparation</span>
-            </div>
-            <div class="flex items-center gap-2.5 bg-white/10 rounded-xl px-3.5 py-2.5">
-              <span class="text-amber-300 font-extrabold">✓</span>
-              <span>Diiwaangelinta Ardayda, Macallimiinta & Xisaabaadka</span>
-            </div>
-            <div class="flex items-center gap-2.5 bg-white/10 rounded-xl px-3.5 py-2.5">
-              <span class="text-amber-300 font-extrabold">✓</span>
-              <span>Keydinta Xogta (Auto-Save) & Jadwalka Maalinlaha</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="pt-6 mt-6 border-t border-white/15 flex items-center justify-between text-[11px] text-blue-100 relative z-10">
-          <span>Quality Academy</span>
-          <span id="authTodayDate" class="font-semibold">Maanta</span>
         </div>
       </div>
 
-      <!-- Right Auth Forms Panel -->
-      <div class="lg:col-span-7 p-6 sm:p-9 flex flex-col justify-center bg-white">
-        <!-- Mode Switcher -->
-        <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1.5 rounded-2xl mb-6">
-          <button id="choiceLoginBtn" type="button" onclick="switchAuthMode('login')"
-            class="py-2.5 px-4 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 bg-[#0752C4] text-white shadow-sm">
-            <span>🔐</span>
-            <span>Login (Soo Gal)</span>
-          </button>
-          <button id="choiceRegisterBtn" type="button" onclick="switchAuthMode('register')"
-            class="py-2.5 px-4 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900">
-            <span>✨</span>
-            <span>Sign Up (Is-Diiwaangeli)</span>
-          </button>
-        </div>
+      <p id="authDescription" class="text-xs text-slate-600 leading-relaxed">
+        Quality Academy — Basic Computer, English, Preparation, fasallada, iyo maamulka dugsiga.
+      </p>
 
-        <!-- LOGIN FORM -->
-        <div id="loginBox" class="space-y-4">
+      <!-- MODE SWITCH -->
+      <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
+        <button id="choiceLoginBtn" type="button" onclick="switchAuthMode('login')"
+          class="py-2.5 px-4 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 bg-[#0752C4] text-white shadow-sm">
+          Login
+        </button>
+        <button id="choiceRegisterBtn" type="button" onclick="switchAuthMode('register')"
+          class="py-2.5 px-4 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900">
+          Sign Up
+        </button>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <div id="loginBox">
+        <form onsubmit="handleLoginSubmit(event)" class="space-y-3.5 text-xs">
           <div>
-            <h2 class="text-xl font-extrabold text-slate-800">Ku Soo Dhawoow Quality Academy</h2>
-            <p class="text-xs text-slate-500 mt-1">Geli Username-kaaga iyo Password-kaaga si aad u gasho nidaamka.</p>
+            <label for="loginUsername" class="block font-bold text-slate-700 mb-1">Username</label>
+            <input id="loginUsername" type="text" required placeholder="Geli username-kaaga (tusaale: admin)"
+              class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#0D213F]" />
           </div>
 
-          <div id="loginErrorMsg" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold px-3.5 py-2.5 rounded-xl"></div>
-
-          <form onsubmit="handleLoginSubmit(event)" class="space-y-4 text-xs">
-            <div>
-              <label for="loginUsername" class="block font-bold text-slate-700 mb-1.5">Username</label>
-              <input id="loginUsername" type="text" required placeholder="Geli username-kaaga (tusaale: admin)"
-                class="w-full bg-slate-50 focus:bg-white border border-slate-200 focus:border-[#0752C4] rounded-xl px-3.5 py-2.5 text-slate-800 font-semibold focus:outline-none transition" />
-            </div>
-
-            <div>
-              <label for="loginPassword" class="block font-bold text-slate-700 mb-1.5">Password</label>
-              <div class="relative">
-                <input id="loginPassword" type="password" required placeholder="Geli password-kaaga"
-                  class="w-full bg-slate-50 focus:bg-white border border-slate-200 focus:border-[#0752C4] rounded-xl pl-3.5 pr-16 py-2.5 text-slate-800 font-semibold focus:outline-none transition" />
-                <button id="toggleLoginPwBtn" type="button" onclick="togglePasswordField('loginPassword', 'toggleLoginPwBtn')"
-                  class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-extrabold text-slate-500 hover:text-slate-800 bg-slate-200/70 px-2 py-1 rounded-md">
-                  SHOW
-                </button>
-              </div>
-            </div>
-
-            <button type="submit"
-              class="w-full py-3 rounded-xl bg-gradient-to-r from-[#0752C4] to-[#1D4ED8] hover:opacity-95 text-white font-extrabold text-xs shadow-md transition">
-              Soo Gal Nidaamka →
-            </button>
-          </form>
-
-          <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-            <span>Akoon cusub ma leedahay?</span>
-            <button type="button" onclick="switchAuthMode('register')" class="font-extrabold text-[#0752C4] hover:underline">
-              Sameyso Akoon Cusub (Sign Up)
-            </button>
-          </div>
-        </div>
-
-        <!-- REGISTER / SIGN UP FORM -->
-        <div id="registerBox" class="hidden space-y-4">
           <div>
-            <h2 class="text-xl font-extrabold text-slate-800">Sameyso Akoon Cusub</h2>
-            <p class="text-xs text-slate-500 mt-1">Buuxi xogtaada — nidaamku wuxuu si toos ah kuu samaynayaa Username gaar ah.</p>
+            <label for="loginPassword" class="block font-bold text-slate-700 mb-1">Password</label>
+            <div class="relative">
+              <input id="loginPassword" type="password" required placeholder="Geli password-kaaga"
+                class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 pr-16 focus:outline-none focus:border-[#0D213F]" />
+              <button id="toggleLoginPwBtn" type="button" onclick="togglePasswordField('loginPassword', 'toggleLoginPwBtn')"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-extrabold text-slate-500 hover:text-slate-800 px-2 py-1 rounded">
+                SHOW
+              </button>
+            </div>
           </div>
 
-          <form onsubmit="handleRegisterSubmit(event)" class="space-y-3.5 text-xs">
-            <div>
-              <label for="regFullName" class="block font-bold text-slate-700 mb-1">Magacaaga oo Buuxa (Full Name)</label>
-              <input id="regFullName" type="text" required placeholder="Tusaale: Faadumo Cali Maxamed"
-                class="w-full bg-slate-50 focus:bg-white border border-slate-200 focus:border-indigo-600 rounded-xl px-3.5 py-2.5 text-slate-800 font-semibold focus:outline-none transition" />
-            </div>
+          <!-- FARRIIN YAR OO GADUUD AH MARKA USERNAME AMA PASSWORD KHALAD LA GELIYO -->
+          <p id="loginErrorMsg" class="hidden text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
 
-            <div>
-              <label for="regRole" class="block font-bold text-slate-700 mb-1">Doorka Akoonka (Role)</label>
-              <select id="regRole"
-                class="w-full bg-slate-50 focus:bg-white border border-slate-200 focus:border-indigo-600 rounded-xl px-3.5 py-2.5 text-slate-800 font-bold focus:outline-none transition">
-                <option value="Student">Arday (Student)</option>
-                <option value="Teacher">Macallin (Teacher)</option>
-                <option value="Accountant">Xisaabiye (Accountant)</option>
-                <option value="Admin">Maamule (Admin)</option>
-              </select>
-            </div>
+          <button type="submit"
+            class="w-full py-3 rounded-xl bg-[#0D213F] hover:bg-[#173666] text-[#FFA70B] font-extrabold text-xs transition shadow-sm">
+            Soo Gal (Login)
+          </button>
+        </form>
+      </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label for="regPassword" class="block font-bold text-slate-700 mb-1">Password</label>
-                <div class="relative">
-                  <input id="regPassword" type="password" required minlength="4" placeholder="Ugu yaraan 4 xaraf"
-                    class="w-full bg-slate-50 focus:bg-white border border-slate-200 focus:border-indigo-600 rounded-xl pl-3 pr-14 py-2.5 text-slate-800 font-semibold focus:outline-none transition" />
-                  <button id="toggleRegPwBtn" type="button" onclick="togglePasswordField('regPassword', 'toggleRegPwBtn')"
-                    class="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-extrabold text-slate-500 hover:text-slate-800 bg-slate-200/70 px-1.5 py-0.5 rounded">
-                    SHOW
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label for="regConfirmPassword" class="block font-bold text-slate-700 mb-1">Confirm Password</label>
-                <div class="relative">
-                  <input id="regConfirmPassword" type="password" required minlength="4" placeholder="Ku celi password-ka"
-                    class="w-full bg-slate-50 focus:bg-white border border-slate-200 focus:border-indigo-600 rounded-xl pl-3 pr-14 py-2.5 text-slate-800 font-semibold focus:outline-none transition" />
-                  <button id="toggleRegConfirmPwBtn" type="button" onclick="togglePasswordField('regConfirmPassword', 'toggleRegConfirmPwBtn')"
-                    class="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-extrabold text-slate-500 hover:text-slate-800 bg-slate-200/70 px-1.5 py-0.5 rounded">
-                    SHOW
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <button type="submit"
-              class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:opacity-95 text-white font-extrabold text-xs shadow-md transition">
-              Abuur Akoonka Cusub →
-            </button>
-          </form>
-
-          <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-            <span>Hore ma u lahayd akoon?</span>
-            <button type="button" onclick="switchAuthMode('login')" class="font-extrabold text-[#0752C4] hover:underline">
-              Ku Noqo Login-ka
-            </button>
+      <!-- REGISTER FORM -->
+      <div id="registerBox" class="hidden">
+        <form onsubmit="handleRegisterSubmit(event)" class="space-y-3.5 text-xs">
+          <div>
+            <label for="regFullName" class="block font-bold text-slate-700 mb-1">Magacaaga Oo Buuxa</label>
+            <input id="regFullName" type="text" required placeholder="Tusaale: Axmed Cali"
+              class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#0D213F]" />
           </div>
-        </div>
+
+          <div>
+            <label for="regRole" class="block font-bold text-slate-700 mb-1">Doorka Akoonka</label>
+            <select id="regRole" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 bg-white focus:outline-none focus:border-[#0D213F]">
+              <option value="Student">Student (Arday)</option>
+              <option value="Teacher">Teacher (Macallin)</option>
+              <option value="Accountant">Accountant (Xisaabiye)</option>
+              <option value="Admin">Admin (Maamule)</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="regPassword" class="block font-bold text-slate-700 mb-1">Password</label>
+              <input id="regPassword" type="password" required placeholder="Password"
+                class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#0D213F]" />
+            </div>
+            <div>
+              <label for="regConfirmPassword" class="block font-bold text-slate-700 mb-1">Confirm Password</label>
+              <input id="regConfirmPassword" type="password" required placeholder="Ku celi password-ka"
+                class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#0D213F]" />
+            </div>
+          </div>
+
+          <button type="submit"
+            class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:opacity-95 text-white font-extrabold text-xs transition shadow-sm">
+            Sameyso Akoon Cusub
+          </button>
+        </form>
       </div>
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- MAIN APPLICATION SHELL                                                -->
-  <!-- ===================================================================== -->
-  <div id="app" class="min-h-screen hidden">
-    <!-- Mobile Backdrop -->
-    <div id="mobileBackdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden"></div>
+  <!-- MAIN APPLICATION SHELL -->
+  <div id="app" class="hidden min-h-screen w-full max-w-full overflow-x-hidden">
+    <div id="mobileBackdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-slate-900/50 hidden z-30 lg:hidden"></div>
 
     <!-- SIDEBAR -->
-    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-64 bg-[#0D213F] text-white flex flex-col transition-all duration-300 -translate-x-full lg:translate-x-0 shrink-0 select-none">
-      <!-- Brand Header -->
-      <div class="h-16 px-4 flex items-center justify-between border-b border-white/10">
-        <div class="flex items-center gap-2.5 overflow-hidden">
-          <img src="logo.jpeg" onerror="handleLogoError(this)" alt="Quality Academy Logo"
-            class="w-9 h-9 rounded-full object-cover border border-[#FFA70B]/80 bg-white shrink-0">
-          <div class="sidebar-label leading-tight truncate">
-            <div class="font-extrabold text-sm tracking-wide text-white">QUALITY ACADEMY</div>
-            <div class="text-[10px] text-[#FFA70B] font-semibold tracking-wider uppercase">School Portal</div>
+    <aside id="sidebar" class="sidebar-transition fixed lg:static inset-y-0 left-0 z-40 w-64 bg-[#0D213F] text-white flex flex-col justify-between -translate-x-full lg:translate-x-0 shrink-0">
+      <div class="p-4 space-y-4 overflow-y-auto">
+        <div class="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img src="logo.jpeg" onerror="handleLogoError(this)" alt="Quality Academy Logo" class="w-10 h-10 rounded-full object-cover border border-amber-400/60 bg-white shrink-0" />
+            <div class="sidebar-label min-w-0">
+              <div class="text-xs font-extrabold text-white truncate">QUALITY ACADEMY</div>
+              <div id="sidebarTodayDate" class="text-[10px] text-amber-300 truncate"></div>
+            </div>
           </div>
+          <button type="button" onclick="toggleSidebarCollapse()" class="hidden lg:inline-flex text-slate-300 hover:text-white text-xs px-2 py-1 rounded hover:bg-white/10">
+            ⇄
+          </button>
         </div>
-        <button onclick="toggleSidebarCollapse()" title="Yaree / Ballaari Sidebar" class="hidden lg:flex w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 items-center justify-center text-slate-300">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
-        </button>
-        <button onclick="toggleMobileSidebar(false)" class="lg:hidden text-slate-300 hover:text-white p-1">✕</button>
+
+        <nav id="sidebarNav" class="space-y-1"></nav>
       </div>
 
-      <!-- Navigation Links -->
-      <nav id="sidebarNav" class="flex-1 px-3 py-4 space-y-1 overflow-y-auto"></nav>
-
-      <!-- Sidebar Footer Card -->
-      <div class="p-3 m-3 rounded-xl bg-[#132C52] border border-white/10 sidebar-label">
-        <div class="flex items-center justify-between text-[11px] text-slate-300 mb-1">
-          <span>Xaaladda Nidaamka</span>
-          <span class="inline-flex items-center gap-1 text-emerald-400 font-semibold"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Online</span>
+      <div class="p-4 border-t border-white/10 space-y-2">
+        <div class="sidebar-label flex items-center justify-between text-[11px] text-slate-300">
+          <span>Ogeysiisyada</span>
+          <span id="noticeBadge" class="bg-[#FFA70B] text-[#0D213F] text-[10px] font-extrabold px-2 py-0.5 rounded-full">0</span>
         </div>
-        <p id="sidebarTodayDate" class="text-[10px] text-slate-400">Maanta</p>
+        <button type="button" onclick="logoutUser()" class="w-full py-2 px-3 rounded-xl bg-white/10 hover:bg-rose-600 text-xs font-bold text-white transition">
+          Logout
+        </button>
       </div>
     </aside>
 
     <!-- RIGHT CONTENT AREA -->
-    <div class="flex-1 flex flex-col min-w-0">
-
+    <div class="flex-1 flex flex-col min-w-0 max-w-full overflow-x-hidden">
       <!-- TOP HEADER -->
-      <header class="h-16 bg-white border-b border-slate-200/80 px-4 lg:px-7 flex items-center justify-between sticky top-0 z-20 gap-3">
-        <!-- Left: Mobile Menu + Search -->
-        <div class="flex items-center gap-3 flex-1 max-w-md">
-          <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <header class="bg-white border-b border-slate-100 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 sticky top-0 z-20">
+        <div class="flex items-center gap-3 min-w-0 flex-1">
+          <button type="button" onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50">
+            ☰
           </button>
-          <div class="relative w-full">
-            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z"/></svg>
-            <input id="globalSearch" oninput="handleGlobalSearch(this.value)" type="text" placeholder="Raadi arday, fasal, koorso, ama roll ID..." class="w-full bg-[#F4F6FA] hover:bg-slate-100 focus:bg-white text-xs sm:text-sm rounded-full pl-10 pr-4 py-2 border border-transparent focus:border-slate-300 focus:outline-none transition" />
-          </div>
+          <input type="text" oninput="handleGlobalSearch(this.value)" placeholder="Raadi arday, macallin, koorso..."
+            class="w-full max-w-xs sm:max-w-sm bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:border-[#0D213F]" />
+          <span id="headerTodayDate" class="hidden xl:inline-block text-xs font-semibold text-slate-400 whitespace-nowrap"></span>
         </div>
 
-        <!-- Right: Quick Actions + Notifications + User Profile -->
-        <div class="flex items-center gap-2 sm:gap-4">
-          <span id="headerTodayDate" class="hidden xl:inline-block text-xs font-semibold text-slate-500 bg-slate-100 px-3 py-1.5 rounded-lg"></span>
-
-          <!-- Quick Add Student -->
-          <button onclick="openModal('studentModal')" class="hidden sm:inline-flex items-center gap-1.5 bg-gradient-to-r from-[#0D213F] to-[#1E3A8A] hover:opacity-95 text-white text-xs font-semibold px-3.5 py-2 rounded-full transition shadow-xs">
-            <span>+ Arday</span>
-          </button>
-
-          <!-- Notice Bell -->
-          <button onclick="switchTab('notices')" title="Ogeysiisyada" class="relative p-2 rounded-full text-slate-600 hover:bg-slate-100 transition">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-            <span id="noticeBadge" class="absolute top-1 right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
-          </button>
-
-          <!-- User Profile -->
-          <div class="relative flex items-center gap-2.5 pl-2 border-l border-slate-200">
-            <div class="text-right hidden md:block leading-tight">
-              <div id="headerUserName" class="text-xs font-bold text-slate-800">Abaas Abduqaadir Jeylaani</div>
-              <div id="headerUserRole" class="text-[11px] text-slate-400 font-medium">Admin</div>
-            </div>
-            <span id="headerUserAvatar" class="w-9 h-9 rounded-full bg-slate-100 text-[#0D213F] text-lg flex items-center justify-center border border-slate-200 select-none shrink-0">👤</span>
+        <div class="flex items-center gap-2.5 shrink-0">
+          <div class="text-right hidden sm:block">
+            <div id="headerUserName" class="text-xs font-extrabold text-slate-800"></div>
+            <div id="headerUserRole" class="text-[10px] font-bold text-amber-600"></div>
           </div>
+          <span id="headerUserAvatar" class="w-9 h-9 rounded-full bg-slate-100 text-[#0D213F] text-lg flex items-center justify-center select-none">👤</span>
         </div>
       </header>
 
-      <!-- DYNAMIC MAIN CONTENT -->
-      <main id="mainContent" class="flex-1 p-4 lg:p-7 max-w-[1440px] w-full mx-auto space-y-6"></main>
-
+      <!-- MAIN DYNAMIC CONTENT -->
+      <main id="mainContent" class="flex-1 p-4 sm:p-6 w-full max-w-full overflow-x-hidden"></main>
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- MODALS (ATTRACTIVE STYLED STUDENT, TEACHER, CLASS, FINANCE, NOTICE)   -->
-  <!-- ===================================================================== -->
-
-  <!-- Add Student Modal -->
-  <div id="studentModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden border border-slate-100 fade-in">
-      <div class="bg-gradient-to-r from-[#0B63E5] via-[#1D4ED8] to-indigo-700 px-6 py-4 text-white flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center text-lg">🎓</div>
-          <div>
-            <h3 class="text-base font-extrabold tracking-tight">Diiwaangeli Arday Cusub</h3>
-            <p class="text-[11px] text-blue-100">Buuxi xogta ardayga, fasalka, lacagta, iyo taariikhda</p>
-          </div>
-        </div>
-        <button onclick="closeModal('studentModal')" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold flex items-center justify-center transition">✕</button>
+  <!-- MODALS -->
+  <div id="studentModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-800">Ku Dar Arday Cusub</h3>
+        <button type="button" onclick="closeModal('studentModal')" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
       </div>
-
-      <form onsubmit="addNewStudent(event)" class="p-6 space-y-3.5 text-xs bg-gradient-to-b from-blue-50/30 to-white">
+      <form onsubmit="addNewStudent(event)" class="space-y-3 text-xs">
         <div>
-          <label class="block font-bold text-slate-700 mb-1">Magaca Ardayga (Full Name)</label>
-          <input id="stName" type="text" required placeholder="Tusaale: Hodan Cabdi Nuur"
-            class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-800 font-medium focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition" />
+          <label class="block font-bold text-slate-600 mb-1">Magaca Ardayga</label>
+          <input id="stName" type="text" required class="w-full border border-slate-200 rounded-lg px-3 py-2" />
         </div>
-
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block font-bold text-slate-700 mb-1">Jinsiga</label>
-            <select id="stGender" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 font-semibold text-slate-700 focus:outline-none focus:border-blue-500">
-              <option value="Gabadh">Gabadh (Female)</option>
-              <option value="Wiil">Wiil (Male)</option>
+            <label class="block font-bold text-slate-600 mb-1">Jinsiga</label>
+            <select id="stGender" class="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white">
+              <option value="Wiil">Wiil</option>
+              <option value="Gabadh">Gabadh</option>
             </select>
           </div>
           <div>
-            <label class="block font-bold text-slate-700 mb-1">Fasalka (Class)</label>
-            <select id="stClass" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 font-semibold text-slate-700 focus:outline-none focus:border-blue-500">
-              <option value="Fasal 1 (Magacaaga Geli)">Fasal 1 (Magacaaga Geli)</option>
-              <option value="Fasal 2 (Magacaaga Geli)">Fasal 2 (Magacaaga Geli)</option>
-              <option value="Fasal 3 (Magacaaga Geli)">Fasal 3 (Magacaaga Geli)</option>
-            </select>
+            <label class="block font-bold text-slate-600 mb-1">Fasalka</label>
+            <select id="stClass" class="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white"></select>
           </div>
         </div>
-
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block font-bold text-slate-700 mb-1">Telefoonka Waalidka</label>
-            <input id="stPhone" type="text" required placeholder="+252 61 ..."
-              class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 font-medium text-slate-800 focus:outline-none focus:border-blue-500" />
+            <label class="block font-bold text-slate-600 mb-1">Telefoonka Waalidka</label>
+            <input id="stPhone" type="text" required class="w-full border border-slate-200 rounded-lg px-3 py-2" />
           </div>
           <div>
-            <label class="block font-bold text-slate-700 mb-1">Xaaladda Fee-ga</label>
-            <select id="stFeeStatus" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 font-semibold text-slate-700 focus:outline-none focus:border-blue-500">
-              <option value="Paid">Paid (La Bixiyay)</option>
-              <option value="Pending">Pending (Dhiman)</option>
-            </select>
+            <label class="block font-bold text-slate-600 mb-1">Taariikhda</label>
+            <input id="stRegDate" type="date" class="w-full border border-slate-200 rounded-lg px-3 py-2" />
           </div>
         </div>
-
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block font-bold text-slate-700 mb-1">Lacagta Ardayga ($)</label>
-            <input id="stFeeAmount" type="number" step="0.01" min="0" placeholder="Tusaale: 25"
-              class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold text-emerald-700 focus:outline-none focus:border-emerald-500" />
+            <label class="block font-bold text-slate-600 mb-1">Fee Status</label>
+            <select id="stFeeStatus" class="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white">
+              <option value="Paid">Paid</option>
+              <option value="Pending">Pending</option>
+            </select>
           </div>
           <div>
-            <label class="block font-bold text-slate-700 mb-1">Taariikhda Diiwaangelinta</label>
-            <input id="stRegDate" type="date"
-              class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 font-medium text-slate-700 focus:outline-none focus:border-blue-500" />
+            <label class="block font-bold text-slate-600 mb-1">Fee Amount ($)</label>
+            <input id="stFeeAmount" type="number" step="0.01" min="0" value="0" class="w-full border border-slate-200 rounded-lg px-3 py-2" />
           </div>
         </div>
-
-        <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
-          <button type="button" onclick="closeModal('studentModal')" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 font-bold text-slate-600 transition">
-            Jooji
-          </button>
-          <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0B63E5] to-indigo-600 hover:opacity-95 text-white font-extrabold shadow-md transition">
-            Keydi Ardayga
-          </button>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('studentModal')" class="px-4 py-2 rounded-lg border border-slate-200 font-semibold text-slate-600">Jooji</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-[#0D213F] text-[#FFA70B] font-bold">Keydi Ardayga</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Add / Edit Teacher Modal (Username Box La Ka Saaray) -->
-  <div id="teacherModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden border border-slate-100 max-h-[92vh] flex flex-col fade-in">
-      <div class="bg-gradient-to-r from-emerald-700 via-teal-700 to-[#0D213F] px-6 py-4 text-white flex items-center justify-between shrink-0">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-2xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center text-lg">👨‍🏫</div>
-          <div>
-            <h3 id="teacherModalTitle" class="text-base font-extrabold tracking-tight">Ku Dar Macallin Cusub</h3>
-            <p class="text-[11px] text-emerald-100">CV-ga, Shahaadooyinka, iyo Mushaarka waxaa arki kara Admin & Macallinka leh oo keliya.</p>
-          </div>
-        </div>
-        <button onclick="closeModal('teacherModal')" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold flex items-center justify-center transition">✕</button>
+  <div id="teacherModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="teacherModalTitle" class="text-base font-bold text-slate-800">Ku Dar Macallin Cusub</h3>
+        <button type="button" onclick="closeModal('teacherModal')" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
       </div>
-
-      <form onsubmit="saveTeacherForm(event)" class="p-6 space-y-3.5 text-xs overflow-y-auto bg-gradient-to-b from-emerald-50/25 to-white">
+      <form onsubmit="saveTeacherForm(event)" class="space-y-3 text-xs">
         <div>
-          <label class="block font-bold text-slate-700 mb-1">Magaca Macallinka</label>
-          <input id="tcName" type="text" required placeholder="Tusaale: maxamed Abdirahmaan"
-            class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 font-medium text-slate-800 focus:outline-none focus:border-teal-600 focus:ring-4 focus:ring-teal-600/10 transition" />
+          <label class="block font-bold text-slate-600 mb-1">Magaca Macallinka</label>
+          <input id="tcName" type="text" required class="w-full border border-slate-200 rounded-lg px-3 py-2" />
         </div>
-
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">Maaddooyinka uu Dhigayo (Subjects)</label>
-          <input id="tcSubject" type="text" required placeholder="Tusaale: Basic Computer, English, Preparation"
-            class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 font-medium text-slate-800 focus:outline-none focus:border-teal-600 focus:ring-4 focus:ring-teal-600/10 transition" />
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block font-bold text-slate-700 mb-1">Fasallada</label>
-            <input id="tcClasses" type="text" required placeholder="Fasal 1, Fasal 2"
-              class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 font-medium text-slate-800 focus:outline-none focus:border-teal-600" />
+            <label class="block font-bold text-slate-600 mb-1">Maaddooyinka</label>
+            <input id="tcSubject" type="text" required class="w-full border border-slate-200 rounded-lg px-3 py-2" />
           </div>
           <div>
-            <label class="block font-bold text-slate-700 mb-1">Telefoonka</label>
-            <input id="tcPhone" type="text" required placeholder="+252 61 ..."
-              class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 font-medium text-slate-800 focus:outline-none focus:border-teal-600" />
-          </div>
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">Mushaarka Bishii ($)</label>
-            <input id="tcSalary" type="number" step="0.01" min="0" required placeholder="Tusaale: 350"
-              class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 font-bold text-emerald-700 focus:outline-none focus:border-emerald-600" />
+            <label class="block font-bold text-slate-600 mb-1">Fasallada</label>
+            <input id="tcClasses" type="text" required class="w-full border border-slate-200 rounded-lg px-3 py-2" />
           </div>
         </div>
-
-        <!-- CV Upload -->
-        <div class="bg-gradient-to-r from-blue-50/80 to-indigo-50/60 p-3.5 rounded-2xl border border-blue-200/70 space-y-1.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Telefoon</label>
+            <input id="tcPhone" type="text" required class="w-full border border-slate-200 rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Mushaarka ($)</label>
+            <input id="tcSalary" type="number" step="0.01" min="0" class="w-full border border-slate-200 rounded-lg px-3 py-2" />
+          </div>
+        </div>
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
           <div class="flex items-center justify-between">
-            <label class="font-extrabold text-slate-800">📄 1. Soo Geli CV-ga Macallinka (PDF / DOC / Image)</label>
-            <button type="button" onclick="clearPendingTeacherCv()" class="text-[11px] font-bold text-rose-600 hover:underline">
-              Ka Saar CV
-            </button>
+            <span class="font-bold text-slate-700">CV-ga Macallinka</span>
+            <div class="flex gap-1.5">
+              <label class="cursor-pointer bg-white border border-slate-200 px-2 py-1 rounded text-[10px] font-bold">
+                Soo Geli CV
+                <input type="file" onchange="handleTeacherCvSelect(event)" class="hidden" />
+              </label>
+              <button type="button" onclick="clearPendingTeacherCv()" class="text-rose-600 text-[10px] font-bold px-1.5">Nadiifi</button>
+            </div>
           </div>
-          <input id="tcCvFile" type="file" accept=".pdf,.doc,.docx,image/*" onchange="handleTeacherCvSelect(event)"
-            class="w-full text-[11px] text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-[11px] file:font-bold file:bg-[#0D213F] file:text-[#FFA70B] hover:file:bg-[#173666] cursor-pointer" />
-          <p id="tcCvStatus" class="text-[11px] text-slate-600 font-medium">Fayl CV ah lama dooran.</p>
+          <p id="tcCvStatus" class="text-[11px] text-slate-500">Fayl CV ah lama dooran.</p>
         </div>
-
-        <!-- Certificates Upload -->
-        <div class="bg-gradient-to-r from-amber-50/80 to-orange-50/60 p-3.5 rounded-2xl border border-amber-200/80 space-y-1.5">
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
           <div class="flex items-center justify-between">
-            <label class="font-extrabold text-slate-800">🎓 2. Soo Geli Shahaadooyinka (Certificates — Hal ama Dhowr)</label>
-            <button type="button" onclick="clearPendingTeacherCerts()" class="text-[11px] font-bold text-rose-600 hover:underline">
-              Ka Saar Shahaadooyinka
-            </button>
+            <span class="font-bold text-slate-700">Shahaadooyinka</span>
+            <div class="flex gap-1.5">
+              <label class="cursor-pointer bg-white border border-slate-200 px-2 py-1 rounded text-[10px] font-bold">
+                Soo Geli Shahaado
+                <input type="file" multiple onchange="handleTeacherCertsSelect(event)" class="hidden" />
+              </label>
+              <button type="button" onclick="clearPendingTeacherCerts()" class="text-rose-600 text-[10px] font-bold px-1.5">Nadiifi</button>
+            </div>
           </div>
-          <input id="tcCertFiles" type="file" multiple accept=".pdf,.doc,.docx,image/*" onchange="handleTeacherCertsSelect(event)"
-            class="w-full text-[11px] text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-[11px] file:font-bold file:bg-amber-500 file:text-slate-950 hover:file:bg-amber-400 cursor-pointer" />
-          <div id="tcCertsStatus" class="text-[11px] text-slate-600 font-medium">Shahaado lama dooran.</div>
+          <div id="tcCertsStatus" class="text-[11px] text-slate-500">Shahaado lama dooran.</div>
         </div>
-
-        <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
-          <button type="button" onclick="closeModal('teacherModal')" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 font-bold text-slate-600 transition">
-            Jooji
-          </button>
-          <button id="teacherModalSubmitBtn" type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:opacity-95 text-white font-extrabold shadow-md transition">
-            Keydi Macallinka
-          </button>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('teacherModal')" class="px-4 py-2 rounded-lg border border-slate-200 font-semibold text-slate-600">Jooji</button>
+          <button id="teacherModalSubmitBtn" type="submit" class="px-4 py-2 rounded-lg bg-[#0D213F] text-[#FFA70B] font-bold">Keydi Macallinka</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Add Class Modal -->
   <div id="classModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="text-base font-bold text-slate-800">Abuuri Fasal Cusub</h3>
-        <button onclick="closeModal('classModal')" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+        <h3 class="text-base font-bold text-slate-800">Ku Dar Fasal Cusub</h3>
+        <button type="button" onclick="closeModal('classModal')" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
       </div>
       <form onsubmit="addNewClass(event)" class="space-y-3 text-xs">
         <div>
           <label class="block font-bold text-slate-600 mb-1">Magaca Fasalka</label>
-          <input id="clName" type="text" required placeholder="Tusaale: Fasal 4" class="w-full border border-slate-200 rounded-lg px-3 py-2" />
+          <input id="clName" type="text" required class="w-full border border-slate-200 rounded-lg px-3 py-2" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block font-bold text-slate-600 mb-1">Qolka (Room)</label>
-            <input id="clRoom" type="text" required placeholder="Qolka 4" class="w-full border border-slate-200 rounded-lg px-3 py-2" />
+            <input id="clRoom" type="text" required class="w-full border border-slate-200 rounded-lg px-3 py-2" />
           </div>
           <div>
-            <label class="block font-bold text-slate-600 mb-1">Tirada Ardayda (Capacity)</label>
-            <input id="clCapacity" type="number" min="10" value="40" required class="w-full border border-slate-200 rounded-lg px-3 py-2" />
+            <label class="block font-bold text-slate-600 mb-1">Capacity</label>
+            <input id="clCapacity" type="number" min="1" value="40" required class="w-full border border-slate-200 rounded-lg px-3 py-2" />
           </div>
         </div>
         <div>
-          <label class="block font-bold text-slate-600 mb-1">Macallinka Mas'uulka ah</label>
-          <input id="clTeacher" type="text" required placeholder="Magaca Macallinka" class="w-full border border-slate-200 rounded-lg px-3 py-2" />
+          <label class="block font-bold text-slate-600 mb-1">Macallinka</label>
+          <input id="clTeacher" type="text" required class="w-full border border-slate-200 rounded-lg px-3 py-2" />
         </div>
         <div>
-          <label class="block font-bold text-slate-600 mb-1">Jadwalka / Maalmaha</label>
-          <input id="clSchedule" type="text" required placeholder="Sabti - Arbaco • 08:00 AM - 12:00 PM" class="w-full border border-slate-200 rounded-lg px-3 py-2" />
+          <label class="block font-bold text-slate-600 mb-1">Jadwalka</label>
+          <input id="clSchedule" type="text" required class="w-full border border-slate-200 rounded-lg px-3 py-2" />
         </div>
         <div class="pt-2 flex justify-end gap-2">
           <button type="button" onclick="closeModal('classModal')" class="px-4 py-2 rounded-lg border border-slate-200 font-semibold text-slate-600">Jooji</button>
-          <button type="submit" class="px-4 py-2 rounded-lg bg-[#0D213F] text-white font-semibold">Keydi Fasalka</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-[#0D213F] text-[#FFA70B] font-bold">Keydi Fasalka</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Add Transaction Modal -->
+  <div id="noticeModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-800">Qor Ogeysiis Cusub</h3>
+        <button type="button" onclick="closeModal('noticeModal')" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+      </div>
+      <form onsubmit="addNewNotice(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Cinwaanka Ogeysiiska</label>
+          <input id="ntTitle" type="text" required class="w-full border border-slate-200 rounded-lg px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Nooca / Tag</label>
+          <select id="ntTag" class="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white">
+            <option value="Guud">Guud</option>
+            <option value="Imtixaan">Imtixaan</option>
+            <option value="Lacag">Lacag</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Qoraalka Ogeysiiska</label>
+          <textarea id="ntBody" rows="3" required class="w-full border border-slate-200 rounded-lg px-3 py-2"></textarea>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('noticeModal')" class="px-4 py-2 rounded-lg border border-slate-200 font-semibold text-slate-600">Jooji</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-[#FFA70B] text-[#0D213F] font-bold">Daabac Ogeysiiska</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="financeModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="text-base font-bold text-slate-800">Diiwaangeli Lacag Soo Gashay ama Kharash</h3>
-        <button onclick="closeModal('financeModal')" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+        <h3 class="text-base font-bold text-slate-800">Diiwaangeli Lacag / Kharash</h3>
+        <button type="button" onclick="closeModal('financeModal')" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
       </div>
       <form onsubmit="addNewTransaction(event)" class="space-y-3 text-xs">
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block font-bold text-slate-600 mb-1">Nooca</label>
-            <select id="txType" class="w-full border border-slate-200 rounded-lg px-3 py-2">
-              <option value="Income">Dakhli (Income)</option>
-              <option value="Expense">Kharash (Expense)</option>
+            <select id="txType" class="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white">
+              <option value="Income">Income (Dakhli)</option>
+              <option value="Expense">Expense (Kharash)</option>
             </select>
           </div>
           <div>
             <label class="block font-bold text-slate-600 mb-1">Xaaladda</label>
-            <select id="txStatus" class="w-full border border-slate-200 rounded-lg px-3 py-2">
+            <select id="txStatus" class="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white">
               <option value="Paid">Paid</option>
               <option value="Pending">Pending</option>
             </select>
@@ -503,48 +390,15 @@
         </div>
         <div>
           <label class="block font-bold text-slate-600 mb-1">Faahfaahin</label>
-          <input id="txTitle" type="text" required placeholder="Tusaale: Fee-ga Ardayda ama Biilka Korontada" class="w-full border border-slate-200 rounded-lg px-3 py-2" />
+          <input id="txTitle" type="text" required class="w-full border border-slate-200 rounded-lg px-3 py-2" />
         </div>
         <div>
-          <label class="block font-bold text-slate-600 mb-1">Cadadka Lacagta ($)</label>
-          <input id="txAmount" type="number" min="1" step="0.01" required placeholder="100" class="w-full border border-slate-200 rounded-lg px-3 py-2" />
+          <label class="block font-bold text-slate-600 mb-1">Cadadka ($)</label>
+          <input id="txAmount" type="number" step="0.01" min="0" required class="w-full border border-slate-200 rounded-lg px-3 py-2" />
         </div>
         <div class="pt-2 flex justify-end gap-2">
           <button type="button" onclick="closeModal('financeModal')" class="px-4 py-2 rounded-lg border border-slate-200 font-semibold text-slate-600">Jooji</button>
-          <button type="submit" class="px-4 py-2 rounded-lg bg-[#0D213F] text-white font-semibold">Keydi</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Add Notice Modal -->
-  <div id="noticeModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="text-base font-bold text-slate-800">Qor Ogeysiis Cusub</h3>
-        <button onclick="closeModal('noticeModal')" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
-      </div>
-      <form onsubmit="addNewNotice(event)" class="space-y-3 text-xs">
-        <div>
-          <label class="block font-bold text-slate-600 mb-1">Cinwaanka Ogeysiiska</label>
-          <input id="ntTitle" type="text" required placeholder="Tusaale: Jadwalka Imtixaanada Bisha" class="w-full border border-slate-200 rounded-lg px-3 py-2" />
-        </div>
-        <div>
-          <label class="block font-bold text-slate-600 mb-1">Qaybta (Tag)</label>
-          <select id="ntTag" class="w-full border border-slate-200 rounded-lg px-3 py-2">
-            <option value="Guud">Guud</option>
-            <option value="Imtixaan">Imtixaan</option>
-            <option value="Lacagaha">Lacagaha</option>
-            <option value="Munaasabad">Munaasabad</option>
-          </select>
-        </div>
-        <div>
-          <label class="block font-bold text-slate-600 mb-1">Qoraalka Ogeysiiska</label>
-          <textarea id="ntBody" rows="3" required placeholder="Qor faahfaahinta ogeysiiska halkan..." class="w-full border border-slate-200 rounded-lg px-3 py-2"></textarea>
-        </div>
-        <div class="pt-2 flex justify-end gap-2">
-          <button type="button" onclick="closeModal('noticeModal')" class="px-4 py-2 rounded-lg border border-slate-200 font-semibold text-slate-600">Jooji</button>
-          <button type="submit" class="px-4 py-2 rounded-lg bg-[#FFA70B] text-[#0D213F] font-bold">Daabac Ogeysiiska</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-[#0D213F] text-[#FFA70B] font-bold">Keydi</button>
         </div>
       </form>
     </div>
