@@ -1,11 +1,38 @@
 // ==========================================
-// 1. INITIAL DATA & LOCALSTORAGE PERSISTENCE
+// 1. INITIAL DATA, LIVE DATE & LOCALSTORAGE PERSISTENCE
 // ==========================================
-const STORAGE_KEY = 'quality_acadamy_fresh_start_v16';
+const STORAGE_KEY = 'quality_acadamy_fresh_start_v19';
 const DEFAULT_PERSON_EMOJI = '👤';
 const ACADEMY_LOGO_SRC = 'logo.jpeg';
 
-// Fallback SVG Logo haddii mar uun faylka logo.jpeg la waayo ama aan la soo rarin
+const SOMALI_DAYS = ['Axad', 'Isniin', 'Talaado', 'Arbaco', 'Khamiis', 'Jimco', 'Sabti'];
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function getTodayISO() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getTodayFormatted() {
+  const now = new Date();
+  const dayName = SOMALI_DAYS[now.getDay()];
+  const dayNum = String(now.getDate()).padStart(2, '0');
+  const monthName = SHORT_MONTHS[now.getMonth()];
+  const year = now.getFullYear();
+  return `${dayName}, ${dayNum} ${monthName} ${year}`;
+}
+
+function getTodayShortDate() {
+  const now = new Date();
+  const dayNum = String(now.getDate()).padStart(2, '0');
+  const monthName = SHORT_MONTHS[now.getMonth()];
+  const year = now.getFullYear();
+  return `${dayNum} ${monthName} ${year}`;
+}
+
 const ACADEMY_FALLBACK_SVG_DATA = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
   <circle cx="100" cy="100" r="96" fill="#0B3B8C" stroke="#FFA70B" stroke-width="6"/>
@@ -27,7 +54,6 @@ function handleLogoError(imgEl) {
   imgEl.src = ACADEMY_FALLBACK_SVG_DATA;
 }
 
-// Yaree (compress) sawirka Data URL si uu si raaxo leh ugu keydsamo localStorage oo uusan refresh ka dib uga bixin
 function compressImageDataUrl(rawDataUrl, maxWidth = 640, maxHeight = 640, quality = 0.78) {
   return new Promise(resolve => {
     if (!rawDataUrl || typeof rawDataUrl !== 'string' || !rawDataUrl.startsWith('data:image/')) {
@@ -89,6 +115,39 @@ function readAndCompressImageFile(file, maxWidth = 640, maxHeight = 640, quality
   });
 }
 
+function readDocumentFileAsObject(file) {
+  return new Promise((resolve, reject) => {
+    if (!file) {
+      reject(new Error('No file selected'));
+      return;
+    }
+    const maxBytes = 2.5 * 1024 * 1024;
+    if (file.size > maxBytes) {
+      reject(new Error(`Faylka "${file.name}" wuu ka weyn yahay 2.5MB. Fadlan soo geli fayl ka yar.`));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = async function(e) {
+      let dataUrl = e.target.result || '';
+      if (file.type && file.type.startsWith('image/')) {
+        dataUrl = await compressImageDataUrl(dataUrl, 900, 900, 0.8);
+      }
+      resolve({
+        name: file.name,
+        type: file.type || 'application/octet-stream',
+        sizeKB: Math.max(1, Math.round(file.size / 1024)),
+        dataUrl
+      });
+    };
+    reader.onerror = function() {
+      reject(new Error(`Faylka "${file.name}" lama akhrin karin.`));
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+const todayObj = new Date();
+
 const defaultState = {
   isAuthenticated: false,
   authMode: 'login',
@@ -103,9 +162,9 @@ const defaultState = {
   studentFeeFilter: 'ALL',
   sidebarCollapsed: false,
   calendarView: 'Month',
-  calendarMonthIndex: 11,
-  calendarYear: 2026,
-  selectedCalDay: 5,
+  calendarMonthIndex: todayObj.getMonth(),
+  calendarYear: todayObj.getFullYear(),
+  selectedCalDay: todayObj.getDate(),
   registeredUsers: [
     { fullName: 'Abaas Abduqaadir Jeylaani', username: 'admin', password: '123456', role: 'Admin', avatarUrl: ACADEMY_LOGO_SRC },
     { fullName: 'maxamed Abdirahmaan', username: 'teacher', password: '123456', role: 'Teacher', avatarUrl: '' },
@@ -175,6 +234,10 @@ let pendingPhotoDataUrl = null;
 let editingCourseId = null;
 let pendingCourseImageDataUrl = null;
 
+let editingTeacherId = null;
+let pendingTeacherCvFile = null;
+let pendingTeacherCertFiles = [];
+
 function getDefaultNameByRole(role) {
   if (role === 'Teacher') return 'maxamed Abdirahmaan';
   if (role === 'Accountant') return 'Maxamed Abdullahi shidane';
@@ -189,9 +252,28 @@ function getDefaultUsernameByRole(role) {
   return 'admin';
 }
 
+function generateAutoUsername(fullName, role) {
+  const cleaned = (fullName || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '.')
+    .replace(/^\.+|\.+$/g, '');
+  const base = cleaned || (role || 'user').toLowerCase();
+
+  let candidate = base;
+  let counter = 1;
+  while (
+    state.registeredUsers.some(u => (u.username || '').toLowerCase() === candidate.toLowerCase())
+  ) {
+    counter += 1;
+    candidate = `${base}${counter}`;
+  }
+  return candidate;
+}
+
 function loadState() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
+    const liveNow = new Date();
     if (saved) {
       const parsed = JSON.parse(saved);
       const role = parsed.role || defaultState.role;
@@ -214,6 +296,9 @@ function loadState() {
         ...defaultState,
         ...parsed,
         role,
+        calendarMonthIndex: liveNow.getMonth(),
+        calendarYear: liveNow.getFullYear(),
+        selectedCalDay: liveNow.getDate(),
         currentUserName: parsed.currentUserName || (matchedUser ? matchedUser.fullName : getDefaultNameByRole(role)),
         currentUsername: parsed.currentUsername || (matchedUser ? matchedUser.username : getDefaultUsernameByRole(role)),
         currentUserAvatar: resolvedAvatar,
@@ -237,7 +322,15 @@ function loadState() {
             }))
           : defaultState.courses.map(cr => ({ ...cr, imageUrl: '', enrolledStudents: [] })),
         students: Array.isArray(parsed.students) ? parsed.students : [],
-        teachers: Array.isArray(parsed.teachers) ? parsed.teachers : [],
+        teachers: Array.isArray(parsed.teachers)
+          ? parsed.teachers.map(t => ({
+              ...t,
+              username: t.username || '',
+              salary: Number(t.salary || 0),
+              cvFile: t.cvFile || null,
+              certificates: Array.isArray(t.certificates) ? t.certificates : []
+            }))
+          : [],
         transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
         notices: Array.isArray(parsed.notices) ? parsed.notices : [],
         monthlyFinance: Array.isArray(parsed.monthlyFinance) && parsed.monthlyFinance.length
@@ -262,20 +355,7 @@ function saveState() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(persistable));
   } catch (e) {
     console.warn('Save error:', e);
-    try {
-      // Haddii sawirrada ay aad u bateen, keydi adigoon waayin xogta qoraalka ah
-      const { isAuthenticated, authMode, profileFormOpen, ...persistable } = state;
-      const lightweight = {
-        ...persistable,
-        courses: persistable.courses.map(cr => ({
-          ...cr,
-          imageUrl: (cr.imageUrl || '').length > 180000 ? '' : (cr.imageUrl || '')
-        }))
-      };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(lightweight));
-    } catch (_e2) {
-      alert('Sawirka aad soo gelisay aad ayuu u culus yahay. Fadlan sawir ka yar soo geli.');
-    }
+    alert('Xogta faylasha aad soo gelisay aad bay u culus yihiin keydka browser-ka. Fadlan soo geli faylal ka yar (ka yar 2MB).');
   }
 }
 
@@ -299,10 +379,25 @@ function clearAllSystemData() {
 }
 
 // ==========================================
-// 1B. ROLE PERMISSIONS HELPER & ACADEMY LOGO
+// 1B. ROLE PERMISSIONS & PRIVACY HELPERS
 // ==========================================
 function hasPermission(allowedRoles) {
   return allowedRoles.includes(state.role);
+}
+
+function canViewTeacherPrivateData(teacher) {
+  if (!teacher) return false;
+  if (state.role === 'Admin') return true;
+  if (state.role !== 'Teacher') return false;
+
+  const currUser = (state.currentUsername || '').trim().toLowerCase();
+  const currName = (state.currentUserName || '').trim().toLowerCase();
+  const tUser = (teacher.username || '').trim().toLowerCase();
+  const tName = (teacher.name || '').trim().toLowerCase();
+
+  if (tUser && currUser && tUser === currUser) return true;
+  if (tName && currName && tName === currName) return true;
+  return false;
 }
 
 function isCourseAssignedToCurrentTeacher(course) {
@@ -331,12 +426,12 @@ function getRoleMeta(role = state.role) {
     Admin: {
       title: 'Maamulaha Guud (Admin)',
       badgeClass: 'bg-amber-100 text-amber-800 border-amber-200',
-      summary: 'Awood buuxda: wuxuu ku dari karaa ama wax ka beddeli karaa koorsooyinka (sawirka, maalinta, jadwalka, macallinka), fasallada, ardayda, macallimiinta, ogeysiisyada, iyo xisaabaadka.'
+      summary: 'Awood buuxda: wuxuu maamulaa koorsooyinka, fasallada, ardayda, macallimiinta (CV, Shahaadooyin & Mushaar), ogeysiisyada, iyo xisaabaadka.'
     },
     Teacher: {
       title: 'Macallin (Teacher)',
       badgeClass: 'bg-blue-100 text-blue-800 border-blue-200',
-      summary: 'Wuxuu eegi karaa koorsooyinka uu macallin ahaan ugu qoran yahay, wuxuuna maamulaa xaadirinta, imtixaanada, fasallada, iyo liiska ardayda.'
+      summary: 'Wuxuu arki karaa koorsooyinkiisa, xaadirinta, imtixaanada, iyo faylkiisa gaarka ah (CV, Shahaadooyin & Mushaar).'
     },
     Accountant: {
       title: 'Xisaabiye (Accountant)',
@@ -391,50 +486,71 @@ function applyAcademyBrandLogo() {
     logoImg.alt = 'Quality Academy Logo';
     logoImg.classList.remove('hidden');
     logoImg.classList.add('object-cover');
-    return;
-  }
-
-  const authScreen = document.getElementById('authScreen');
-  if (authScreen && !document.getElementById('qualityAcademyAuthLogo')) {
-    const headline = document.getElementById('authHeadline');
-    const logoWrap = document.createElement('div');
-    logoWrap.id = 'qualityAcademyAuthLogo';
-    logoWrap.className = 'flex justify-center mb-3';
-    logoWrap.innerHTML = `<img src="${ACADEMY_LOGO_SRC}" onerror="handleLogoError(this)" alt="Quality Academy Logo" class="w-20 h-20 rounded-full object-cover border-2 border-[#FFA70B] shadow-md bg-white" />`;
-    if (headline && headline.parentElement) {
-      headline.parentElement.insertBefore(logoWrap, headline);
-    }
-  }
-
-  const sidebar = document.getElementById('sidebar');
-  if (sidebar && !document.getElementById('qualityAcademySidebarLogo')) {
-    const logoEl = document.createElement('img');
-    logoEl.id = 'qualityAcademySidebarLogo';
-    logoEl.src = ACADEMY_LOGO_SRC;
-    logoEl.onerror = function() { handleLogoError(this); };
-    logoEl.alt = 'Quality Academy Logo';
-    logoEl.className = 'w-9 h-9 rounded-full object-cover border border-[#FFA70B]/80 bg-white shrink-0';
-
-    const brandTitle = sidebar.querySelector('h1, h2, .brand-title');
-    if (brandTitle && brandTitle.parentElement) {
-      brandTitle.parentElement.prepend(logoEl);
-    } else {
-      sidebar.prepend(logoEl);
-    }
   }
 }
 
 // ==========================================
-// 1C. LOGIN, REGISTRATION, ACCOUNT FORM & LOGOUT
+// 1C. LOGIN, AUTO-USERNAME SIGN UP, ACCOUNT FORM & LOGOUT
 // ==========================================
+function ensureLoginErrorElement() {
+  let errEl = document.getElementById('loginErrorMsg');
+  if (!errEl) {
+    const loginForm = document.querySelector('#loginBox form');
+    if (!loginForm) return null;
+
+    errEl = document.createElement('p');
+    errEl.id = 'loginErrorMsg';
+    errEl.className = 'hidden text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2';
+
+    const submitBtn = loginForm.querySelector('button[type="submit"]');
+    if (submitBtn) {
+      loginForm.insertBefore(errEl, submitBtn);
+    } else {
+      loginForm.appendChild(errEl);
+    }
+  }
+  return errEl;
+}
+
+function showLoginError(message) {
+  const errEl = ensureLoginErrorElement();
+  if (!errEl) return;
+  errEl.textContent = message;
+  errEl.classList.remove('hidden');
+}
+
+function clearLoginError() {
+  const errEl = document.getElementById('loginErrorMsg');
+  if (!errEl) return;
+  errEl.textContent = '';
+  errEl.classList.add('hidden');
+}
+
+function bindLoginInputClear() {
+  const userInput = document.getElementById('loginUsername');
+  const pwInput = document.getElementById('loginPassword');
+
+  if (userInput && !userInput.dataset.errBound) {
+    userInput.dataset.errBound = 'true';
+    userInput.addEventListener('input', clearLoginError);
+  }
+  if (pwInput && !pwInput.dataset.errBound) {
+    pwInput.dataset.errBound = 'true';
+    pwInput.addEventListener('input', clearLoginError);
+  }
+}
+
 function switchAuthMode(mode) {
   state.authMode = mode;
+  clearLoginError();
   syncAuthScreen();
 }
 
 function togglePasswordField(inputId, btnId) {
   const input = document.getElementById(inputId);
   const btn = document.getElementById(btnId);
+  if (!input || !btn) return;
+
   if (input.type === 'password') {
     input.type = 'text';
     btn.textContent = 'HIDE';
@@ -444,55 +560,42 @@ function togglePasswordField(inputId, btnId) {
   }
 }
 
-function syncUsernameWithRole(role) {
-  const userInput = document.getElementById('loginUsername');
-  if (role === 'Admin') userInput.value = 'admin';
-  else if (role === 'Teacher') userInput.value = 'teacher';
-  else if (role === 'Accountant') userInput.value = 'accountant';
-  else if (role === 'Student') userInput.value = 'student';
-}
-
-function fillDemoRole() {
-  const role = document.getElementById('loginRole').value;
-  syncUsernameWithRole(role);
-  const pwInput = document.getElementById('loginPassword');
-  pwInput.value = '123456';
-  pwInput.type = 'text';
-  document.getElementById('toggleLoginPwBtn').textContent = 'HIDE';
-}
-
 function handleLoginSubmit(e) {
   e.preventDefault();
-  const rawUser = document.getElementById('loginUsername').value.trim();
-  const lowerUser = rawUser.toLowerCase();
-  let chosenRole = document.getElementById('loginRole').value;
+  clearLoginError();
+
+  const userInput = document.getElementById('loginUsername');
+  const pwInput = document.getElementById('loginPassword');
+  const rawUser = userInput ? userInput.value.trim() : '';
+  const rawPw = pwInput ? pwInput.value : '';
 
   const matchedAccount = state.registeredUsers.find(
-    u => u.username.toLowerCase() === lowerUser || u.fullName.toLowerCase() === lowerUser
+    u => u.username.toLowerCase() === rawUser.toLowerCase()
   );
 
-  if (matchedAccount) {
-    chosenRole = matchedAccount.role;
-    state.currentUserName = matchedAccount.fullName;
-    state.currentUsername = matchedAccount.username;
-    state.currentUserAvatar = matchedAccount.avatarUrl !== undefined
-      ? matchedAccount.avatarUrl
-      : (chosenRole === 'Admin' ? ACADEMY_LOGO_SRC : '');
-  } else {
-    if (lowerUser.includes('teach') || lowerUser.includes('macallin')) chosenRole = 'Teacher';
-    else if (lowerUser.includes('acc') || lowerUser.includes('xisaab')) chosenRole = 'Accountant';
-    else if (lowerUser.includes('stud') || lowerUser.includes('arday')) chosenRole = 'Student';
-    else if (lowerUser.includes('admin') || lowerUser.includes('maamul')) chosenRole = 'Admin';
-    state.currentUserName = rawUser || getDefaultNameByRole(chosenRole);
-    state.currentUsername = rawUser ? rawUser.toLowerCase().replace(/\s+/g, '_') : getDefaultUsernameByRole(chosenRole);
-    state.currentUserAvatar = chosenRole === 'Admin' ? ACADEMY_LOGO_SRC : '';
+  if (!matchedAccount) {
+    showLoginError('Username-ka aad gelisay waa khalad.');
+    return;
   }
+
+  if (matchedAccount.password !== rawPw) {
+    showLoginError('Password-ka aad gelisay waa khalad.');
+    return;
+  }
+
+  const chosenRole = matchedAccount.role || 'Admin';
+  state.currentUserName = matchedAccount.fullName;
+  state.currentUsername = matchedAccount.username;
+  state.currentUserAvatar = matchedAccount.avatarUrl !== undefined
+    ? matchedAccount.avatarUrl
+    : (chosenRole === 'Admin' ? ACADEMY_LOGO_SRC : '');
 
   state.role = chosenRole;
   state.isAuthenticated = true;
   state.activeTab = chosenRole === 'Student' ? 'courses' : 'dashboard';
   state.profileFormOpen = false;
   pendingPhotoDataUrl = null;
+
   saveState();
   renderAll();
 }
@@ -500,20 +603,33 @@ function handleLoginSubmit(e) {
 function handleRegisterSubmit(e) {
   e.preventDefault();
   const fullName = document.getElementById('regFullName').value.trim();
-  const username = document.getElementById('regUsername').value.trim();
   const password = document.getElementById('regPassword').value;
   const confirmPassword = document.getElementById('regConfirmPassword').value;
   const role = document.getElementById('regRole').value;
+
+  if (!fullName) {
+    alert('Fadlan geli magacaaga oo buuxa.');
+    return;
+  }
 
   if (password !== confirmPassword) {
     alert('Password-ka iyo Confirm Password isma laha! Fadlan hubi.');
     return;
   }
 
+  const generatedUsername = generateAutoUsername(fullName, role);
   const avatar = role === 'Admin' ? ACADEMY_LOGO_SRC : '';
-  state.registeredUsers.unshift({ fullName, username, password, role, avatarUrl: avatar });
+
+  state.registeredUsers.unshift({
+    fullName,
+    username: generatedUsername,
+    password,
+    role,
+    avatarUrl: avatar
+  });
+
   state.currentUserName = fullName;
-  state.currentUsername = username;
+  state.currentUsername = generatedUsername;
   state.currentUserAvatar = avatar;
   state.role = role;
   state.isAuthenticated = true;
@@ -523,15 +639,7 @@ function handleRegisterSubmit(e) {
 
   saveState();
   e.target.reset();
-  renderAll();
-}
-
-function quickDemoSignIn() {
-  state.isAuthenticated = true;
-  state.activeTab = state.role === 'Student' ? 'courses' : 'dashboard';
-  state.profileFormOpen = false;
-  pendingPhotoDataUrl = null;
-  saveState();
+  alert(`Akoonkaaga waa la sameeyey!\nMagaca: ${fullName}\nUsername-ka uu nidaamku kuu sameeyey: ${generatedUsername}`);
   renderAll();
 }
 
@@ -541,6 +649,7 @@ function logoutUser() {
   state.authMode = 'login';
   state.profileFormOpen = false;
   pendingPhotoDataUrl = null;
+  clearLoginError();
   renderAll();
 }
 
@@ -699,7 +808,7 @@ function renderAccountForm() {
 
       <div>
         <label for="accFormFullName" class="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">Magaca Akoonka</label>
-        <input id="accFormFullName" type="text" required value="${displayName.replace(/"/g, '"')}"
+        <input id="accFormFullName" type="text" required value="${displayName.replace(/"/g, '&quot;')}"
           class="w-full text-xs font-bold text-slate-800 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-[#0D213F]" />
       </div>
 
@@ -725,6 +834,34 @@ document.addEventListener('click', () => {
   }
 });
 
+function syncLiveDateBadges() {
+  const formatted = getTodayFormatted();
+  const iso = getTodayISO();
+
+  const authDateEl = document.getElementById('authTodayDate');
+  if (authDateEl) authDateEl.textContent = formatted;
+
+  const headerDateEl = document.getElementById('headerTodayDate');
+  if (headerDateEl) headerDateEl.textContent = `Maanta: ${formatted}`;
+
+  const sidebarDateEl = document.getElementById('sidebarTodayDate');
+  if (sidebarDateEl) sidebarDateEl.textContent = `Maanta: ${iso}`;
+}
+
+function syncAuthChoiceButtons() {
+  const loginBtn = document.getElementById('choiceLoginBtn');
+  const regBtn = document.getElementById('choiceRegisterBtn');
+  if (!loginBtn || !regBtn) return;
+
+  if (state.authMode === 'register') {
+    regBtn.className = 'py-2.5 px-4 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-sm';
+    loginBtn.className = 'py-2.5 px-4 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900';
+  } else {
+    loginBtn.className = 'py-2.5 px-4 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 bg-[#0752C4] text-white shadow-sm';
+    regBtn.className = 'py-2.5 px-4 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900';
+  }
+}
+
 function syncAuthScreen() {
   const authScreen = document.getElementById('authScreen');
   const app = document.getElementById('app');
@@ -733,22 +870,11 @@ function syncAuthScreen() {
   const headline = document.getElementById('authHeadline');
   const description = document.getElementById('authDescription');
 
-  const roleSelect = document.getElementById('loginRole');
-  if (roleSelect && !roleSelect.querySelector('option[value="Student"]')) {
-    const opt = document.createElement('option');
-    opt.value = 'Student';
-    opt.textContent = 'Student (Arday)';
-    roleSelect.appendChild(opt);
-  }
-  const regRoleSelect = document.getElementById('regRole');
-  if (regRoleSelect && !regRoleSelect.querySelector('option[value="Student"]')) {
-    const opt = document.createElement('option');
-    opt.value = 'Student';
-    opt.textContent = 'Student (Arday)';
-    regRoleSelect.appendChild(opt);
-  }
-
+  ensureLoginErrorElement();
+  bindLoginInputClear();
+  syncLiveDateBadges();
   applyAcademyBrandLogo();
+  syncAuthChoiceButtons();
 
   if (state.isAuthenticated) {
     authScreen.classList.add('hidden');
@@ -763,7 +889,7 @@ function syncAuthScreen() {
       loginBox.classList.add('hidden');
       registerBox.classList.remove('hidden');
       headline.textContent = 'JOIN QUALITY ACADEMY';
-      description.textContent = 'Sameyso akoon cusub si aad u maamusho ama aad isaga diiwaangeliso koorsooyinka Quality Academy.';
+      description.textContent = 'Sameyso akoon cusub — nidaamku wuxuu si toos ah kuu siinayaa Username gaar ah si aad u gasho koorsooyinka iyo maamulka.';
     } else {
       loginBox.classList.remove('hidden');
       registerBox.classList.add('hidden');
@@ -780,7 +906,7 @@ const navItems = [
   { id: 'dashboard', label: 'Dashboard', sub: 'Guudmar', roles: ['Admin', 'Teacher', 'Accountant', 'Student'], icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
   { id: 'courses', label: 'Courses', sub: 'Basic Computer • English • Prep', roles: ['Admin', 'Teacher', 'Student'], icon: 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253' },
   { id: 'students', label: 'Ardayda', sub: 'Students', roles: ['Admin', 'Teacher', 'Accountant'], icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z' },
-  { id: 'teachers', label: 'Macallimiinta', sub: 'Teachers', roles: ['Admin'], icon: 'M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z' },
+  { id: 'teachers', label: 'Macallimiinta', sub: 'CV, Shahaadooyin & Mushaar', roles: ['Admin', 'Teacher'], icon: 'M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z' },
   { id: 'classes', label: 'Fasallada & Jadwalka', sub: 'Classes', roles: ['Admin', 'Teacher'], icon: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4' },
   { id: 'attendance', label: 'Xaadirinta', sub: 'Attendance', roles: ['Admin', 'Teacher'], icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4' },
   { id: 'exams', label: 'Imtixaanada', sub: 'Exams & Grades', roles: ['Admin', 'Teacher'], icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' },
@@ -846,6 +972,7 @@ function bindInteractiveProfileTrigger() {
 function renderSidebar() {
   applyAcademyBrandLogo();
   hideRoleSwitcherInDashboard();
+  syncLiveDateBadges();
 
   const allowedNav = getAllowedNavItems();
   if (!allowedNav.some(item => item.id === state.activeTab)) {
@@ -894,10 +1021,6 @@ function switchTab(tabId) {
   renderAll();
 }
 
-function changeRole(_newRole) {
-  renderAll();
-}
-
 function toggleSidebarCollapse() {
   state.sidebarCollapsed = !state.sidebarCollapsed;
   const sb = document.getElementById('sidebar');
@@ -933,7 +1056,7 @@ function handleGlobalSearch(q) {
 }
 
 // ==========================================
-// 3. INTERACTIVE ACTIONS (ADMIN ADD/EDIT COURSE + IMAGE PERSISTENCE, STUDENT ENROLL & CRUD)
+// 3. INTERACTIVE ACTIONS (COURSES, STUDENTS, TEACHERS WITH CV/CERTS/SALARY)
 // ==========================================
 function ensureCourseModalExists() {
   if (document.getElementById('courseModal')) return;
@@ -1100,6 +1223,227 @@ function openEditCourseModal(courseId) {
   el.classList.add('flex');
 }
 
+// ==========================================
+// 3B. TEACHER MODAL, CV & CERTIFICATES UPLOAD + DOWNLOAD
+// ==========================================
+function updateTeacherUploadPreviews() {
+  const cvStatusEl = document.getElementById('tcCvStatus');
+  if (cvStatusEl) {
+    if (pendingTeacherCvFile) {
+      cvStatusEl.innerHTML = `<span class="text-emerald-700 font-bold">✓ CV Diyaar ah:</span> ${pendingTeacherCvFile.name} (${pendingTeacherCvFile.sizeKB} KB)`;
+    } else {
+      cvStatusEl.textContent = 'Fayl CV ah lama dooran.';
+    }
+  }
+
+  const certsStatusEl = document.getElementById('tcCertsStatus');
+  if (certsStatusEl) {
+    if (pendingTeacherCertFiles.length > 0) {
+      certsStatusEl.innerHTML = `
+        <span class="text-amber-800 font-bold block mb-1">✓ Shahaadooyinka (${pendingTeacherCertFiles.length}):</span>
+        <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
+          ${pendingTeacherCertFiles.map(f => `<li>${f.name} (${f.sizeKB} KB)</li>`).join('')}
+        </ul>
+      `;
+    } else {
+      certsStatusEl.textContent = 'Shahaado lama dooran.';
+    }
+  }
+}
+
+async function handleTeacherCvSelect(event) {
+  const file = event.target.files && event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+
+  try {
+    pendingTeacherCvFile = await readDocumentFileAsObject(file);
+    updateTeacherUploadPreviews();
+  } catch (err) {
+    alert(err.message || 'CV-ga lama soo rarin.');
+  }
+}
+
+function clearPendingTeacherCv() {
+  pendingTeacherCvFile = null;
+  updateTeacherUploadPreviews();
+}
+
+async function handleTeacherCertsSelect(event) {
+  const files = event.target.files ? Array.from(event.target.files) : [];
+  event.target.value = '';
+  if (!files.length) return;
+
+  try {
+    for (const file of files) {
+      const obj = await readDocumentFileAsObject(file);
+      pendingTeacherCertFiles.push(obj);
+    }
+    updateTeacherUploadPreviews();
+  } catch (err) {
+    alert(err.message || 'Shahaadooyinka lama soo rarin.');
+  }
+}
+
+function clearPendingTeacherCerts() {
+  pendingTeacherCertFiles = [];
+  updateTeacherUploadPreviews();
+}
+
+function openAddTeacherModal() {
+  if (!hasPermission(['Admin'])) {
+    alert('Kaliya Admin ayaa ku dari kara macallin cusub.');
+    return;
+  }
+  editingTeacherId = null;
+  pendingTeacherCvFile = null;
+  pendingTeacherCertFiles = [];
+
+  document.getElementById('teacherModalTitle').textContent = 'Ku Dar Macallin Cusub';
+  document.getElementById('teacherModalSubmitBtn').textContent = 'Keydi Macallinka';
+  document.getElementById('tcName').value = '';
+  document.getElementById('tcSubject').value = '';
+  document.getElementById('tcClasses').value = '';
+  document.getElementById('tcPhone').value = '';
+  document.getElementById('tcSalary').value = '';
+  document.getElementById('tcSalary').disabled = false;
+  document.getElementById('tcName').disabled = false;
+
+  updateTeacherUploadPreviews();
+  const el = document.getElementById('teacherModal');
+  el.classList.remove('hidden');
+  el.classList.add('flex');
+}
+
+function openEditTeacherModal(teacherId) {
+  const teacher = state.teachers.find(t => t.id === teacherId);
+  if (!teacher) return;
+
+  if (!canViewTeacherPrivateData(teacher)) {
+    alert('Ma lihid ogolaansho aad wax kaga beddesho xogta macallinkan.');
+    return;
+  }
+
+  editingTeacherId = teacher.id;
+  pendingTeacherCvFile = teacher.cvFile ? { ...teacher.cvFile } : null;
+  pendingTeacherCertFiles = Array.isArray(teacher.certificates)
+    ? teacher.certificates.map(c => ({ ...c }))
+    : [];
+
+  const isAdmin = hasPermission(['Admin']);
+  document.getElementById('teacherModalTitle').textContent = isAdmin
+    ? `Wax Ka Beddel Xogta Macallinka: ${teacher.name}`
+    : `Cusboonaysii CV-ga & Shahaadooyinkaaga (${teacher.name})`;
+  document.getElementById('teacherModalSubmitBtn').textContent = 'Keydi Isbeddelka';
+
+  document.getElementById('tcName').value = teacher.name || '';
+  document.getElementById('tcSubject').value = teacher.subject || '';
+  document.getElementById('tcClasses').value = teacher.classes || '';
+  document.getElementById('tcPhone').value = teacher.phone || '';
+  document.getElementById('tcSalary').value = Number(teacher.salary || 0);
+
+  document.getElementById('tcSalary').disabled = !isAdmin;
+  document.getElementById('tcName').disabled = !isAdmin;
+
+  updateTeacherUploadPreviews();
+  const el = document.getElementById('teacherModal');
+  el.classList.remove('hidden');
+  el.classList.add('flex');
+}
+
+function saveTeacherForm(e) {
+  e.preventDefault();
+  const isAdmin = hasPermission(['Admin']);
+
+  const name = document.getElementById('tcName').value.trim();
+  const subject = document.getElementById('tcSubject').value.trim();
+  const classes = document.getElementById('tcClasses').value.trim();
+  const phone = document.getElementById('tcPhone').value.trim();
+  const salary = parseFloat(document.getElementById('tcSalary').value) || 0;
+
+  if (editingTeacherId) {
+    const existing = state.teachers.find(t => t.id === editingTeacherId);
+    if (!existing || !canViewTeacherPrivateData(existing)) {
+      alert('Ma lihid ogolaansho aad wax kaga beddesho macallinkan.');
+      return;
+    }
+    if (isAdmin) {
+      existing.name = name;
+      existing.salary = salary;
+    }
+    existing.subject = subject;
+    existing.classes = classes;
+    existing.phone = phone;
+    existing.cvFile = pendingTeacherCvFile;
+    existing.certificates = pendingTeacherCertFiles;
+  } else {
+    if (!isAdmin) {
+      alert('Kaliya Admin ayaa ku dari kara macallin cusub.');
+      return;
+    }
+    const nextNum = 101 + state.teachers.length;
+    state.teachers.unshift({
+      id: `TC-${nextNum}`,
+      name,
+      username: '',
+      subject,
+      classes,
+      phone,
+      salary,
+      cvFile: pendingTeacherCvFile,
+      certificates: pendingTeacherCertFiles,
+      status: 'Active'
+    });
+  }
+
+  editingTeacherId = null;
+  pendingTeacherCvFile = null;
+  pendingTeacherCertFiles = [];
+  saveState();
+  e.target.reset();
+  closeModal('teacherModal');
+  renderAll();
+}
+
+function downloadTeacherDocument(teacherId, docType, certIndex = 0) {
+  const teacher = state.teachers.find(t => t.id === teacherId);
+  if (!teacher || !canViewTeacherPrivateData(teacher)) {
+    alert('Sirta Macallinka: Kaliya Admin iyo Macallinka leh ayaa arki kara faylkan.');
+    return;
+  }
+
+  let fileObj = null;
+  if (docType === 'cv') {
+    fileObj = teacher.cvFile;
+  } else if (docType === 'cert' && Array.isArray(teacher.certificates)) {
+    fileObj = teacher.certificates[certIndex];
+  }
+
+  if (!fileObj || !fileObj.dataUrl) {
+    alert('Faylkan lama helin.');
+    return;
+  }
+
+  const link = document.createElement('a');
+  link.href = fileObj.dataUrl;
+  link.download = fileObj.name || 'document';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+function deleteTeacher(teacherId) {
+  if (!hasPermission(['Admin'])) {
+    alert('Kaliya Admin ayaa tirtiri kara macallinka.');
+    return;
+  }
+  if (confirm('Ma hubtaa inaad tirtirto diiwaanka macallinkan?')) {
+    state.teachers = state.teachers.filter(t => t.id !== teacherId);
+    saveState();
+    renderAll();
+  }
+}
+
 function openModal(id) {
   if (id === 'courseModal') {
     if (!editingCourseId) {
@@ -1107,17 +1451,23 @@ function openModal(id) {
       return;
     }
   }
+  if (id === 'teacherModal') {
+    if (!editingTeacherId) {
+      openAddTeacherModal();
+      return;
+    }
+  }
 
   const modalRules = {
     studentModal: ['Admin'],
-    teacherModal: ['Admin'],
+    teacherModal: ['Admin', 'Teacher'],
     classModal: ['Admin'],
     courseModal: ['Admin'],
     noticeModal: ['Admin'],
     financeModal: ['Admin', 'Accountant']
   };
   if (modalRules[id] && !hasPermission(modalRules[id])) {
-    alert('Kaliya Admin ayaa furan kara qaybtan.');
+    alert('Ma lihid ogolaansho aad ku furto qaybtan.');
     return;
   }
 
@@ -1125,6 +1475,10 @@ function openModal(id) {
     const stClassSelect = document.getElementById('stClass');
     if (stClassSelect && state.classes.length) {
       stClassSelect.innerHTML = state.classes.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+    }
+    const stRegDateEl = document.getElementById('stRegDate');
+    if (stRegDateEl) {
+      stRegDateEl.value = getTodayISO();
     }
   }
 
@@ -1140,6 +1494,11 @@ function closeModal(id) {
   if (id === 'courseModal') {
     editingCourseId = null;
     pendingCourseImageDataUrl = null;
+  }
+  if (id === 'teacherModal') {
+    editingTeacherId = null;
+    pendingTeacherCvFile = null;
+    pendingTeacherCertFiles = [];
   }
   el.classList.add('hidden');
   el.classList.remove('flex');
@@ -1259,15 +1618,16 @@ function toggleCourseEnrollment(courseId) {
 }
 
 function syncMonthlyFinanceFromTransactions() {
-  const decIncome = state.transactions
+  const currentMonthShort = SHORT_MONTHS[new Date().getMonth()];
+  const monthIncome = state.transactions
     .filter(t => t.type === 'Income')
     .reduce((sum, t) => sum + Number(t.amount || 0), 0);
-  const decExpense = state.transactions
+  const monthExpense = state.transactions
     .filter(t => t.type === 'Expense')
     .reduce((sum, t) => sum + Number(t.amount || 0), 0);
 
   state.monthlyFinance = state.monthlyFinance.map(item =>
-    item.month === 'Dec' ? { ...item, income: decIncome, expense: decExpense } : item
+    item.month === currentMonthShort ? { ...item, income: monthIncome, expense: monthExpense } : item
   );
 }
 
@@ -1283,6 +1643,11 @@ function addNewStudent(e) {
   const className = document.getElementById('stClass').value;
   const phone = document.getElementById('stPhone').value.trim();
   const feeStatus = document.getElementById('stFeeStatus').value;
+  const feeInput = document.getElementById('stFeeAmount');
+  const regDateInput = document.getElementById('stRegDate');
+
+  const feeAmount = feeInput && feeInput.value !== '' ? Number(feeInput.value) || 0 : 0;
+  const registrationDate = regDateInput && regDateInput.value ? regDateInput.value : getTodayISO();
 
   const nextNum = String(state.students.length + 1).padStart(3, '0');
   state.students.unshift({
@@ -1293,7 +1658,8 @@ function addNewStudent(e) {
     phone,
     attendance: 'Present',
     feeStatus,
-    feeAmount: 45,
+    feeAmount,
+    registrationDate,
     examAvg: 0
   });
 
@@ -1314,34 +1680,6 @@ function deleteStudent(id) {
     saveState();
     renderAll();
   }
-}
-
-function addNewTeacher(e) {
-  e.preventDefault();
-  if (!hasPermission(['Admin'])) {
-    alert('Kaliya Admin ayaa ku dari kara macallin cusub.');
-    return;
-  }
-
-  const name = document.getElementById('tcName').value.trim();
-  const subject = document.getElementById('tcSubject').value.trim();
-  const classes = document.getElementById('tcClasses').value.trim();
-  const phone = document.getElementById('tcPhone').value.trim();
-
-  const nextNum = 101 + state.teachers.length;
-  state.teachers.unshift({
-    id: `TC-${nextNum}`,
-    name,
-    subject,
-    classes,
-    phone,
-    status: 'Active'
-  });
-
-  saveState();
-  e.target.reset();
-  closeModal('teacherModal');
-  renderAll();
 }
 
 function addNewClass(e) {
@@ -1457,7 +1795,7 @@ function addNewNotice(e) {
     id: Date.now(),
     title,
     tag,
-    date: '05 Dec, 2026',
+    date: getTodayShortDate(),
     author: document.getElementById('headerUserName').textContent,
     body
   });
@@ -1486,7 +1824,7 @@ function addNewTransaction(e) {
     title,
     type,
     amount,
-    date: '05 Dec 2026',
+    date: getTodayShortDate(),
     status
   });
 
@@ -1497,7 +1835,6 @@ function addNewTransaction(e) {
   renderAll();
 }
 
-// Calendar Controls
 function setCalendarView(view) {
   state.calendarView = view;
   saveState();
@@ -1553,7 +1890,7 @@ function renderMain() {
       main.innerHTML = renderStudentsView();
       break;
     case 'teachers':
-      main.innerHTML = hasPermission(['Admin']) ? renderTeachersView() : renderDashboardView();
+      main.innerHTML = hasPermission(['Admin', 'Teacher']) ? renderTeachersView() : renderDashboardView();
       break;
     case 'classes':
       main.innerHTML = hasPermission(['Admin', 'Teacher']) ? renderClassesView() : renderDashboardView();
@@ -1597,11 +1934,12 @@ function renderRoleBanner() {
   if (state.role === 'Admin') {
     quickButtons.push(`<button onclick="openAddCourseModal()" class="bg-indigo-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-indigo-700">+ Koorso Cusub</button>`);
     quickButtons.push(`<button onclick="openModal('studentModal')" class="bg-[#0D213F] text-white text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-[#173666]">+ Arday</button>`);
+    quickButtons.push(`<button onclick="openAddTeacherModal()" class="bg-emerald-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-emerald-700">+ Macallin</button>`);
     quickButtons.push(`<button onclick="openModal('noticeModal')" class="bg-[#FFA70B] text-[#0D213F] text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-amber-500">+ Ogeysiis</button>`);
   } else if (state.role === 'Teacher') {
+    quickButtons.push(`<button onclick="switchTab('teachers')" class="bg-emerald-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-emerald-700">Faylkayga (CV & Mushaar)</button>`);
     quickButtons.push(`<button onclick="switchTab('courses')" class="bg-indigo-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-indigo-700">Koorsooyinkayga</button>`);
     quickButtons.push(`<button onclick="switchTab('attendance')" class="bg-blue-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-blue-700">Xaadirinta</button>`);
-    quickButtons.push(`<button onclick="switchTab('exams')" class="bg-slate-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-slate-700">Imtixaanada</button>`);
   } else if (state.role === 'Accountant') {
     quickButtons.push(`<button onclick="openModal('financeModal')" class="bg-emerald-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-emerald-700">+ Lacag / Kharash</button>`);
   } else if (state.role === 'Student') {
@@ -1673,7 +2011,7 @@ function renderCoursesView() {
             <span class="font-bold text-slate-800">Magaca Ardayga is-diiwaangelinaya:</span>
             <span class="text-slate-400">Geli magaca ardayga si aad ugu diiwaangeliso ama aad uga saarto koorsada</span>
           </div>
-          <input id="enrollStudentNameInput" type="text" value="${currentStudentLabel.replace(/"/g, '"')}"
+          <input id="enrollStudentNameInput" type="text" value="${currentStudentLabel.replace(/"/g, '&quot;')}"
             placeholder="Magaca ardayga..."
             class="w-full sm:w-64 text-xs font-bold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:border-[#0D213F]" />
         </div>
@@ -1687,10 +2025,6 @@ function renderCoursesView() {
                 : 'Koorso lama helin.'
               }
             </p>
-            ${isTeacher
-              ? `<p class="text-xs text-slate-400">Admin-ka ka codso inuu kugu qoro (Macallinka Bixiya) koorsada aad dhigayso.</p>`
-              : ''
-            }
           </div>`
         : `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             ${filteredCourses.map(cr => {
@@ -1773,11 +2107,9 @@ function renderDashboardView() {
   const canManageNotices = hasPermission(['Admin']);
 
   const totalStudents = state.students.length;
-
   const totalIncome = state.transactions
     .filter(t => t.type === 'Income')
     .reduce((a, b) => a + Number(b.amount || 0), 0);
-
   const totalExpense = state.transactions
     .filter(t => t.type === 'Expense')
     .reduce((a, b) => a + Number(b.amount || 0), 0);
@@ -1799,7 +2131,6 @@ function renderDashboardView() {
   const girlsDash = totalGender > 0 ? (girlsPct / 100) * circumference : 0;
 
   const filteredStudents = getFilteredStudents().slice(0, 5);
-
   const maxFinanceVal = Math.max(
     100,
     ...state.monthlyFinance.map(m => Math.max(Number(m.income || 0), Number(m.expense || 0)))
@@ -1831,6 +2162,7 @@ function renderDashboardView() {
   }
 
   const selectedEvent = state.calendarEvents[state.selectedCalDay];
+  const todayFormatted = getTodayFormatted();
 
   return `
     <div class="fade-in space-y-6">
@@ -1841,7 +2173,7 @@ function renderDashboardView() {
         </div>
         <div class="flex items-center gap-2">
           <span class="text-xs bg-white border border-slate-200 px-3 py-1.5 rounded-lg text-slate-600 font-medium shadow-2xs">
-            Maanta: <strong class="text-slate-800">Sabti, 05 Dec 2026</strong>
+            Maanta: <strong class="text-slate-800">${todayFormatted}</strong>
           </span>
         </div>
       </div>
@@ -1869,13 +2201,13 @@ function renderDashboardView() {
           </div>
         </div>
 
-        <div onclick="switchTab('courses')" class="cursor-pointer bg-white rounded-xl p-5 border border-slate-100 shadow-xs hover:shadow-md transition flex items-center justify-between">
+        <div onclick="${hasPermission(['Admin', 'Teacher']) ? "switchTab('teachers')" : "switchTab('courses')"}" class="cursor-pointer bg-white rounded-xl p-5 border border-slate-100 shadow-xs hover:shadow-md transition flex items-center justify-between">
           <div class="w-14 h-14 rounded-full bg-amber-100/80 text-amber-500 flex items-center justify-center shrink-0">
-            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
           </div>
           <div class="text-right">
-            <p class="text-xs font-medium text-slate-400">Diiwaangashan Courses</p>
-            <p class="text-2xl font-extrabold text-slate-800 mt-0.5">${totalEnrollments}</p>
+            <p class="text-xs font-medium text-slate-400">Macallimiinta</p>
+            <p class="text-2xl font-extrabold text-slate-800 mt-0.5">${state.teachers.length}</p>
           </div>
         </div>
 
@@ -1992,108 +2324,6 @@ function renderDashboardView() {
         </div>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div class="lg:col-span-4 bg-white rounded-xl p-5 border border-slate-100 shadow-xs flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between mb-3">
-              <h2 class="text-base font-bold text-slate-800">Event Calendar</h2>
-              <div class="flex items-center gap-1">
-                <button onclick="changeCalendarMonth(-1)" class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-600 font-bold text-xs">‹</button>
-                <button onclick="changeCalendarMonth(1)" class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-600 font-bold text-xs">›</button>
-              </div>
-            </div>
-
-            <div class="flex items-center justify-between mb-3">
-              <span class="text-xs font-bold text-slate-700">${currentMonthName} ${state.calendarYear}</span>
-              <div class="inline-flex bg-slate-100 p-0.5 rounded-full text-[11px] font-semibold">
-                ${['Day', 'Week', 'Month'].map(v => `
-                  <button onclick="setCalendarView('${v}')" class="px-2.5 py-0.5 rounded-full transition ${
-                    state.calendarView === v ? 'bg-rose-500 text-white shadow-2xs' : 'text-slate-500 hover:text-slate-800'
-                  }">${v}</button>
-                `).join('')}
-              </div>
-            </div>
-
-            <div class="grid grid-cols-7 text-center text-[11px] font-bold text-slate-400 mb-2">
-              <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
-            </div>
-            <div class="grid grid-cols-7 gap-y-1 text-center">
-              ${calGridHtml}
-            </div>
-          </div>
-
-          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span class="text-slate-500"><strong>${state.selectedCalDay} ${currentMonthName.slice(0, 3)}:</strong> ${selectedEvent ? selectedEvent.title : 'Maalin caadi ah'}</span>
-          </div>
-        </div>
-
-        <div class="lg:col-span-4 bg-white rounded-xl p-5 border border-slate-100 shadow-xs flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between mb-1">
-              <h2 class="text-base font-bold text-slate-800">Isticmaalka Portal-ka</h2>
-              <span class="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">Live</span>
-            </div>
-            <p class="text-[11px] text-slate-400">Booqashooyinka Todobaadlaha ah (Unique Visitors)</p>
-            <p class="text-2xl font-extrabold text-slate-800 mt-1 mb-4">0</p>
-
-            <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden flex mb-5">
-              <div style="width: 0%" class="bg-emerald-400"></div>
-            </div>
-
-            <div class="space-y-3 text-xs">
-              <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span><span class="font-medium text-slate-700">Student Portal</span></div>
-                <div class="flex items-center gap-4"><span class="font-bold text-slate-800">0</span><span class="text-slate-400 w-8 text-right">0%</span></div>
-              </div>
-              <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span><span class="font-medium text-slate-700">Fee & Account</span></div>
-                <div class="flex items-center gap-4"><span class="font-bold text-slate-800">0</span><span class="text-slate-400 w-8 text-right">0%</span></div>
-              </div>
-              <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span><span class="font-medium text-slate-700">Exam Results</span></div>
-                <div class="flex items-center gap-4"><span class="font-bold text-slate-800">0</span><span class="text-slate-400 w-8 text-right">0%</span></div>
-              </div>
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span><span class="font-medium text-slate-700">Parent Alerts</span></div>
-                <div class="flex items-center gap-4"><span class="font-bold text-slate-800">0</span><span class="text-slate-400 w-8 text-right">0%</span></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="lg:col-span-4 flex flex-col justify-between gap-4">
-          <div onclick="switchTab('courses')" class="cursor-pointer bg-white rounded-xl p-5 border border-slate-100 shadow-xs hover:shadow-md transition flex items-center justify-between">
-            <div class="w-12 h-12 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253"/></svg>
-            </div>
-            <div class="text-right">
-              <p class="text-xs font-medium text-slate-400">Courses</p>
-              <p class="text-xl font-extrabold text-slate-800 mt-0.5">${visibleCourses.length} Koorso</p>
-            </div>
-          </div>
-
-          <div onclick="${hasPermission(['Admin', 'Teacher']) ? "switchTab('classes')" : "switchTab('courses')"}" class="cursor-pointer bg-white rounded-xl p-5 border border-slate-100 shadow-xs hover:shadow-md transition flex items-center justify-between">
-            <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/></svg>
-            </div>
-            <div class="text-right">
-              <p class="text-xs font-medium text-slate-400">Fasallada (Classes)</p>
-              <p class="text-xl font-extrabold text-slate-800 mt-0.5">${state.classes.length} Fasal</p>
-            </div>
-          </div>
-
-          <div onclick="switchTab('notices')" class="cursor-pointer bg-white rounded-xl p-5 border border-slate-100 shadow-xs hover:shadow-md transition flex items-center justify-between">
-            <div class="w-12 h-12 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-            </div>
-            <div class="text-right">
-              <p class="text-xs font-medium text-slate-400">Ogeysiisyada Cusub</p>
-              <p class="text-xl font-extrabold text-slate-800 mt-0.5">${state.notices.length}</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
         <div class="xl:col-span-7 bg-white rounded-xl p-5 border border-slate-100 shadow-xs">
           <div class="flex items-center justify-between mb-4">
@@ -2106,7 +2336,7 @@ function renderDashboardView() {
             </div>
             ${hasPermission(['Admin', 'Teacher', 'Accountant'])
               ? `<button onclick="switchTab('students')" class="text-xs font-semibold text-blue-600 hover:underline">Dhammaan (${state.students.length})</button>`
-              : `<button onclick="switchTab('courses')" class="text-xs font-semibold text-indigo-600 hover:underline">Courses</button>`
+              : `<button onclick="switchTab('courses')" class="text-xs font-semibold text-indigo-600 hover:underline">Courses (${totalEnrollments})</button>`
             }
           </div>
           <div class="overflow-x-auto">
@@ -2138,10 +2368,10 @@ function renderDashboardView() {
                         ${canEditFinance
                           ? `<button onclick="toggleFeeStatus('${s.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold transition ${
                               s.feeStatus === 'Paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'
-                            }">${s.feeStatus}</button>`
+                            }">${s.feeStatus} ($${Number(s.feeAmount || 0).toFixed(2)})</button>`
                           : `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${
                               s.feeStatus === 'Paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'
-                            }">${s.feeStatus}</span>`
+                            }">${s.feeStatus} ($${Number(s.feeAmount || 0).toFixed(2)})</span>`
                         }
                       </td>
                     </tr>
@@ -2154,48 +2384,20 @@ function renderDashboardView() {
 
         <div class="xl:col-span-5 bg-white rounded-xl p-5 border border-slate-100 shadow-xs">
           <div class="flex items-center justify-between mb-4">
-            <h2 class="text-base font-bold text-slate-800">Dhaqdhaqaaqa Lacagaha</h2>
-            ${canEditFinance
-              ? `<button onclick="openModal('financeModal')" class="text-xs font-semibold bg-amber-100 text-amber-800 px-2.5 py-1 rounded-lg hover:bg-amber-200">+ Diiwaangeli</button>`
-              : `<span class="text-[11px] text-slate-400 font-medium">View Only</span>`
-            }
+            <h2 class="text-base font-bold text-slate-800">Event Calendar (${currentMonthName} ${state.calendarYear})</h2>
+            <div class="flex items-center gap-1">
+              <button onclick="changeCalendarMonth(-1)" class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-600 font-bold text-xs">‹</button>
+              <button onclick="changeCalendarMonth(1)" class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-600 font-bold text-xs">›</button>
+            </div>
           </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase">
-                  <th class="py-2.5 px-2">ID</th>
-                  <th class="py-2.5 px-2">Faahfaahin</th>
-                  <th class="py-2.5 px-2">Cadadka</th>
-                  <th class="py-2.5 px-2">Status</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100 text-xs">
-                ${state.transactions.length === 0
-                  ? `<tr><td colspan="4" class="py-8 text-center text-slate-400">Weli dakhli ama kharash lama diiwaangelin.</td></tr>`
-                  : state.transactions.slice(0, 5).map(t => `
-                    <tr class="hover:bg-slate-50/80 transition">
-                      <td class="py-3 px-2 font-semibold text-slate-500">${t.id}</td>
-                      <td class="py-3 px-2">
-                        <p class="font-semibold text-slate-800 truncate max-w-[150px]">${t.title}</p>
-                        <span class="text-[10px] ${t.type === 'Income' ? 'text-emerald-600' : 'text-rose-500'} font-medium">${t.type}</span>
-                      </td>
-                      <td class="py-3 px-2 font-bold text-slate-800">$${t.amount}</td>
-                      <td class="py-3 px-2">
-                        ${canEditFinance
-                          ? `<button onclick="toggleTxStatus('${t.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${
-                              t.status === 'Paid' ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white'
-                            }">${t.status}</button>`
-                          : `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${
-                              t.status === 'Paid' ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white'
-                            }">${t.status}</span>`
-                        }
-                      </td>
-                    </tr>
-                  `).join('')
-                }
-              </tbody>
-            </table>
+          <div class="grid grid-cols-7 text-center text-[11px] font-bold text-slate-400 mb-2">
+            <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+          </div>
+          <div class="grid grid-cols-7 gap-y-1 text-center">
+            ${calGridHtml}
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500">
+            <strong>${state.selectedCalDay} ${currentMonthName.slice(0, 3)}:</strong> ${selectedEvent ? selectedEvent.title : 'Maalin caadi ah'}
           </div>
         </div>
       </div>
@@ -2230,7 +2432,7 @@ function renderStudentsView() {
             <option value="Pending" ${state.studentFeeFilter === 'Pending' ? 'selected' : ''}>Pending (Dhiman)</option>
           </select>
           ${canAddOrDelete ? `
-            <button onclick="openModal('studentModal')" class="bg-[#0D213F] hover:bg-[#173666] text-white text-xs font-semibold px-4 py-2 rounded-lg shadow-xs">
+            <button onclick="openModal('studentModal')" class="bg-gradient-to-r from-[#0B63E5] to-indigo-600 hover:opacity-95 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-xs transition">
               + Arday Cusub
             </button>
           ` : ''}
@@ -2247,6 +2449,7 @@ function renderStudentsView() {
                 <th class="py-3.5 px-4">Jinsiga</th>
                 <th class="py-3.5 px-4">Fasalka</th>
                 <th class="py-3.5 px-4">Telefoonka Waalidka</th>
+                <th class="py-3.5 px-4">Taariikhda</th>
                 <th class="py-3.5 px-4">Xaadirinta</th>
                 <th class="py-3.5 px-4">Fee Status</th>
                 <th class="py-3.5 px-4 text-right">Ficil</th>
@@ -2254,7 +2457,7 @@ function renderStudentsView() {
             </thead>
             <tbody class="divide-y divide-slate-100 text-xs">
               ${list.length === 0
-                ? `<tr><td colspan="8" class="py-10 text-center text-slate-400">Liiska ardayda waa madhan yahay.</td></tr>`
+                ? `<tr><td colspan="9" class="py-10 text-center text-slate-400">Liiska ardayda waa madhan yahay.</td></tr>`
                 : list.map(s => `
                   <tr class="hover:bg-slate-50 transition">
                     <td class="py-3.5 px-4 font-bold text-slate-600">${s.id}</td>
@@ -2262,6 +2465,7 @@ function renderStudentsView() {
                     <td class="py-3.5 px-4 text-slate-600">${s.gender}</td>
                     <td class="py-3.5 px-4"><span class="bg-blue-50 text-blue-700 font-semibold px-2.5 py-1 rounded-md">${s.className}</span></td>
                     <td class="py-3.5 px-4 text-slate-600">${s.phone}</td>
+                    <td class="py-3.5 px-4 text-slate-500">${s.registrationDate || getTodayISO()}</td>
                     <td class="py-3.5 px-4">
                       ${canEditAttendance
                         ? `<button onclick="cycleAttendance('${s.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${attendanceBadgeClass(s.attendance)}">${s.attendance}</button>`
@@ -2272,10 +2476,10 @@ function renderStudentsView() {
                       ${canEditFinance
                         ? `<button onclick="toggleFeeStatus('${s.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${
                             s.feeStatus === 'Paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'
-                          }">${s.feeStatus} ($${s.feeAmount})</button>`
+                          }">${s.feeStatus} ($${Number(s.feeAmount || 0).toFixed(2)})</button>`
                         : `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${
                             s.feeStatus === 'Paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'
-                          }">${s.feeStatus} ($${s.feeAmount})</span>`
+                          }">${s.feeStatus} ($${Number(s.feeAmount || 0).toFixed(2)})</span>`
                       }
                     </td>
                     <td class="py-3.5 px-4 text-right">
@@ -2295,45 +2499,133 @@ function renderStudentsView() {
   `;
 }
 
-// --- TEACHERS VIEW ---
+// --- TEACHERS VIEW (PRIVACY ENFORCED: CV, CERTIFICATES & SALARY ONLY FOR ADMIN & OWNER) ---
 function renderTeachersView() {
+  const isAdmin = hasPermission(['Admin']);
+
+  const filteredTeachers = state.teachers.filter(t => {
+    if (!state.searchQuery) return true;
+    return t.name.toLowerCase().includes(state.searchQuery) ||
+      t.subject.toLowerCase().includes(state.searchQuery) ||
+      t.classes.toLowerCase().includes(state.searchQuery) ||
+      t.id.toLowerCase().includes(state.searchQuery);
+  });
+
   return `
     <div class="fade-in space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 class="text-xl font-bold text-slate-800">Macallimiinta Quality Academy (Teachers)</h1>
-          <p class="text-xs text-slate-500">Liiska macallimiinta, maaddooyinka ay dhigaan, iyo fasallada</p>
+          <p class="text-xs text-slate-500">
+            Maaddooyinka, Fasallada • <strong>CV-ga, Shahaadooyinka, iyo Mushaarka</strong> waxaa arki kara Admin & Macallinka iska leh oo keliya.
+          </p>
         </div>
-        <button onclick="openModal('teacherModal')" class="bg-[#0D213F] hover:bg-[#173666] text-white text-xs font-semibold px-4 py-2.5 rounded-xl">
-          + Ku Dar Macallin Cusub
-        </button>
+        ${isAdmin ? `
+          <button onclick="openAddTeacherModal()" class="bg-gradient-to-r from-emerald-600 to-teal-700 hover:opacity-95 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow-xs transition">
+            + Ku Dar Macallin Cusub
+          </button>
+        ` : ''}
       </div>
-      ${state.teachers.length === 0
-        ? `<div class="bg-white rounded-xl p-10 border border-slate-100 text-center text-xs text-slate-400">Weli macallin lama diiwaangelin.</div>`
+
+      ${filteredTeachers.length === 0
+        ? `<div class="bg-white rounded-xl p-10 border border-slate-100 text-center space-y-2">
+            <p class="text-sm font-bold text-slate-700">Weli macallin lama diiwaangelin.</p>
+            ${isAdmin ? `<p class="text-xs text-slate-400">Guji "+ Ku Dar Macallin Cusub" si aad u geliso macallinka, maaddooyinkiisa, mushaarkiisa, CV-giisa, iyo shahaadooyinkiisa.</p>` : ''}
+          </div>`
         : `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            ${state.teachers.map(t => `
-              <div class="bg-white rounded-xl p-5 border border-slate-100 shadow-xs space-y-3">
-                <div class="flex items-start justify-between">
-                  <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-full bg-[#0D213F] text-[#FFA70B] font-bold flex items-center justify-center text-sm">
-                      ${t.name.split(' ').slice(0,2).map(w => w[0]).join('')}
+            ${filteredTeachers.map(t => {
+              const canViewPrivate = canViewTeacherPrivateData(t);
+              const certs = Array.isArray(t.certificates) ? t.certificates : [];
+
+              return `
+                <div class="bg-white rounded-xl p-5 border border-slate-100 shadow-xs flex flex-col justify-between gap-4">
+                  <div class="space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-11 h-11 rounded-full bg-gradient-to-br from-emerald-600 to-[#0D213F] text-[#FFA70B] font-bold flex items-center justify-center text-sm shrink-0">
+                          ${t.name.split(' ').slice(0,2).map(w => w[0]).join('').toUpperCase()}
+                        </div>
+                        <div class="min-w-0">
+                          <h3 class="text-sm font-extrabold text-slate-800 truncate">${t.name}</h3>
+                          <p class="text-xs text-teal-700 font-semibold truncate">${t.subject}</p>
+                        </div>
+                      </div>
+                      <span class="text-[10px] font-bold px-2.5 py-1 rounded-full shrink-0 ${t.status === 'Active' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                        ${t.status}
+                      </span>
                     </div>
-                    <div>
-                      <h3 class="text-sm font-bold text-slate-800">${t.name}</h3>
-                      <p class="text-xs text-blue-600 font-semibold">${t.subject}</p>
+
+                    <div class="pt-3 border-t border-slate-100 text-xs text-slate-600 space-y-1.5">
+                      <p><strong>Maaddooyinka:</strong> ${t.subject}</p>
+                      <p><strong>Fasallada:</strong> ${t.classes}</p>
+                      <p><strong>Telefoon:</strong> ${t.phone}</p>
+                      <p><strong>ID:</strong> ${t.id}</p>
                     </div>
+
+                    ${canViewPrivate ? `
+                      <div class="pt-3 border-t border-slate-100 space-y-2.5 bg-gradient-to-br from-emerald-50/70 to-amber-50/50 p-3 rounded-xl border border-emerald-200/60">
+                        <div class="flex items-center justify-between gap-1">
+                          <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">
+                            Xog Gaar Ah
+                          </span>
+                          <span class="text-xs font-extrabold text-emerald-700">
+                            Mushaar: $${Number(t.salary || 0).toFixed(2)}/bil
+                          </span>
+                        </div>
+
+                        <div class="text-[11px]">
+                          <strong class="text-slate-700 block mb-1">CV-ga Macallinka:</strong>
+                          ${t.cvFile && t.cvFile.dataUrl ? `
+                            <button onclick="downloadTeacherDocument('${t.id}', 'cv')"
+                              class="w-full text-left flex items-center justify-between bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-1.5 rounded-lg font-semibold transition">
+                              <span class="truncate">📄 ${t.cvFile.name}</span>
+                              <span class="text-[10px] font-extrabold shrink-0 ml-2">Fur / Soo Deji</span>
+                            </button>
+                          ` : `<span class="text-slate-400 italic">CV lama soo gelin.</span>`}
+                        </div>
+
+                        <div class="text-[11px]">
+                          <strong class="text-slate-700 block mb-1">Shahaadooyinka (${certs.length}):</strong>
+                          ${certs.length > 0 ? `
+                            <div class="space-y-1">
+                              ${certs.map((cert, idx) => `
+                                <button onclick="downloadTeacherDocument('${t.id}', 'cert', ${idx})"
+                                  class="w-full text-left flex items-center justify-between bg-white hover:bg-amber-50 text-amber-900 border border-amber-200 px-2.5 py-1.5 rounded-lg font-semibold transition">
+                                  <span class="truncate">🎓 ${cert.name}</span>
+                                  <span class="text-[10px] font-extrabold shrink-0 ml-2">Fur / Soo Deji</span>
+                                </button>
+                              `).join('')}
+                            </div>
+                          ` : `<span class="text-slate-400 italic">Shahaado lama soo gelin.</span>`}
+                        </div>
+                      </div>
+                    ` : `
+                      <div class="pt-3 border-t border-slate-100">
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 text-[11px] text-slate-500 flex items-center gap-2">
+                          <span>🔒</span>
+                          <span>CV-ga, Shahaadooyinka, iyo Mushaarka waxaa arki kara Admin & Macallinka leh oo keliya.</span>
+                        </div>
+                      </div>
+                    `}
                   </div>
-                  <span class="text-[10px] font-bold px-2.5 py-1 rounded-full ${t.status === 'Active' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
-                    ${t.status}
-                  </span>
+
+                  ${canViewPrivate ? `
+                    <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                      <button onclick="openEditTeacherModal('${t.id}')"
+                        class="flex-1 bg-slate-100 hover:bg-amber-100 text-slate-800 hover:text-amber-900 font-bold text-xs py-2 px-3 rounded-lg transition">
+                        ${isAdmin ? 'Edit / Cusboonaysii' : 'Cusboonaysii CV & Shahaado'}
+                      </button>
+                      ${isAdmin ? `
+                        <button onclick="deleteTeacher('${t.id}')"
+                          class="bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs py-2 px-3 rounded-lg transition">
+                          Tirtir
+                        </button>
+                      ` : ''}
+                    </div>
+                  ` : ''}
                 </div>
-                <div class="pt-3 border-t border-slate-100 text-xs text-slate-600 space-y-1">
-                  <p><strong>Fasallada:</strong> ${t.classes}</p>
-                  <p><strong>Telefoon:</strong> ${t.phone}</p>
-                  <p><strong>ID:</strong> ${t.id}</p>
-                </div>
-              </div>
-            `).join('')}
+              `;
+            }).join('')}
           </div>`
       }
     </div>
@@ -2400,7 +2692,7 @@ function renderAttendanceView() {
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 class="text-xl font-bold text-slate-800">Xaadirinta Maalinlaha ah (Daily Attendance)</h1>
-          <p class="text-xs text-slate-500">Guji badhanka xaaladda ardayga si aad u beddesho (Present / Late / Absent)</p>
+          <p class="text-xs text-slate-500">Maanta (${getTodayFormatted()}) • Guji badhanka xaaladda ardayga si aad u beddesho</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
           <span class="bg-emerald-100 text-emerald-700 px-3 py-1.5 rounded-lg">Jooga: ${presentCount}</span>
